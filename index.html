@@ -61,6 +61,20 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
 .hide-sm{}
 @media(max-width:600px){.hide-sm{display:none}h1{font-size:17px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+#app{grid-template-rows:auto minmax(0,1fr) auto auto}
+#sec{height:min(44vh,420px);display:grid;grid-template-rows:auto minmax(0,1fr);background:#f4fafc;color:var(--ink);border-top:2px solid var(--pink)}
+.sech{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap;padding:6px max(12px,var(--safe-r)) 6px max(12px,var(--safe-l));background:var(--ink);color:var(--ice)}
+.sect{font:500 15px "Space Grotesk",Inter,sans-serif;white-space:nowrap}.sect b{color:var(--pink)}
+.secc{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;flex:1}
+.secc::-webkit-scrollbar{display:none}
+.secc .lab{display:flex;align-items:center;gap:4px;flex:none}
+.secc button{min-height:40px;padding:0 11px;flex:none}
+.secc select{min-height:40px}
+.secv{position:relative;min-height:0}
+#secCv{display:block;width:100%;height:100%;touch-action:none}
+#secRead{position:absolute;right:12px;top:8px;font:600 13px Inter,sans-serif;font-variant-numeric:tabular-nums;background:rgba(255,255,255,.9);padding:4px 8px;border-radius:6px;pointer-events:none}
+#secRead:empty,#secNote:empty{display:none}
+#secNote{position:absolute;left:28px;top:6px;font-size:12px;color:#355a68;background:rgba(255,255,255,.9);padding:4px 8px;border-radius:6px;pointer-events:none}
 </style>
 
 <div id="app">
@@ -85,6 +99,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
         <li><b>点群</b>：.laz / .las を1つ選びます。読み込む点が多すぎるときは「最大点数」で間引きます。</li>
         <li>1本指でドラッグ：全方向に回転（下からも見られます）　2本指：移動・拡大縮小</li>
         <li>向きが分からなくなったら「全体」「上」「正面」「側面」で戻せます。</li>
+        <li><b>断面</b>をオンにして始点と終点をタップすると、その線で切った断面図が下に出ます。◀▶で幅ずつ平行移動、断面図は2本指で拡大、タップで標高読み取り、ダブルタップで全体表示。SVG（縮尺付き）・CSV・PNGで保存できます。</li>
         <li><b>計測</b>をオンにして2点をタップすると、斜距離・水平距離・比高と座標を表示します。</li>
         <li>色分けは RGB・標高・反射強度・分類から選べます（点群のみ）。</li>
         <li>ファイルは端末の中だけで処理され、どこにも送信しません。</li>
@@ -92,6 +107,21 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
       <p style="color:var(--mute);margin:0 0 12px">大きなLAZ（目安で数百MB以上）はiPadのメモリ上限で落ちることがあります。そのときは最大点数を下げてください。</p>
       <button id="helpClose" class="primary">閉じる</button>
     </div></div>
+  </div>
+  <div id="sec" hidden>
+    <div class="sech">
+      <div class="sect"><b>断面</b> <span id="secLen"></span></div>
+      <div class="secc">
+        <label class="lab" id="secWl">幅 <select id="secW" aria-label="断面の幅"><option value="0.005">5mm</option><option value="0.01">1cm</option><option value="0.02" selected>2cm</option><option value="0.05">5cm</option><option value="0.1">10cm</option><option value="0.2">20cm</option></select></label>
+        <button id="secBack" aria-label="手前へずらす">◀</button><span id="secOff" class="lab">ずらし 0.000</span><button id="secFwd" aria-label="奥へずらす">▶</button>
+        <label class="lab">縦倍率 <select id="secEx" aria-label="縦倍率"><option value="1" selected>×1</option><option value="2">×2</option><option value="5">×5</option><option value="10">×10</option></select></label>
+        <label class="lab">3D切断 <select id="secClip" aria-label="3Dの切断表示"><option value="front" selected>片側</option><option value="back">反対側</option><option value="slab">薄切り</option><option value="none">なし</option></select></label>
+        <label class="lab">縮尺 <select id="secScale" aria-label="SVGの縮尺"><option value="10">1/10</option><option value="20" selected>1/20</option><option value="40">1/40</option><option value="50">1/50</option></select></label>
+        <button id="secSvg">SVG</button><button id="secCsv">CSV</button><button id="secPng">PNG</button>
+        <button id="secClose" aria-label="断面を閉じる">閉じる</button>
+      </div>
+    </div>
+    <div class="secv"><canvas id="secCv"></canvas><div id="secRead"></div><div id="secNote"></div></div>
   </div>
   <div id="bar">
     <div class="grp"><span class="lab">視点</span>
@@ -107,7 +137,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
     <div class="grp" id="gMesh"><span class="lab">メッシュ</span>
       <button id="shade" aria-pressed="false">陰影</button><button id="wire" aria-pressed="false">ワイヤー</button><button id="upax">上: Z</button>
     </div>
-    <div class="grp"><button id="measBtn" aria-pressed="false">計測</button><button id="infoBtn" aria-pressed="false">情報</button></div>
+    <div class="grp"><button id="secBtn" aria-pressed="false">断面</button><button id="measBtn" aria-pressed="false">計測</button><button id="infoBtn" aria-pressed="false">情報</button></div>
   </div>
 </div>
 
@@ -1414,7 +1444,7 @@ function busy(on,txt,p,sub){const b=$('#busy');b.hidden=!on;if(!on)return;if(txt
 const tick=()=>new Promise(r=>setTimeout(r,0));
 
 function clearScene(){
-  clearMeasure();
+  secExit();clearMeasure();
   if(cur){cur.obj.traverse(o=>{if(o.geometry)o.geometry.dispose();const ms=o.material?[].concat(o.material):[];ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose()});if(o.userData.alt)[].concat(o.userData.alt).forEach(m=>m.dispose())});outer.remove(cur.obj)}
   outer.rotation.set(0,0,0);cur=null;
 }
@@ -1470,10 +1500,10 @@ function colorize(mode){
   else{const m={};for(const k in CLS){const h=CLS[k][1];m[k]=[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]}const def=[200,200,200];for(let k=0;k<n;k++){const c=m[d.cls[k]]||def;a[k*3]=c[0];a[k*3+1]=c[1];a[k*3+2]=c[2]}}
   col.needsUpdate=true;
   document.querySelectorAll('[data-col]').forEach(b=>{const k=b.dataset.col;b.setAttribute('aria-pressed',k===mode);b.disabled=(k==='rgb'&&!d.rgb)||(k==='i'&&!d.inten)||(k==='c'&&!d.cls)});
-  legend();req();
+  legend();req();secDraw();
 }
 document.querySelectorAll('[data-col]').forEach(b=>b.onclick=()=>colorize(b.dataset.col));
-$('#psize').oninput=e=>{if(cur&&cur.kind==='pts'){cur.obj.material.size=+e.target.value;req()}};
+$('#psize').oninput=e=>{if(cur&&cur.kind==='pts'){cur.obj.material.size=+e.target.value;req();secDraw()}};
 function legend(){
   const L=$('#legend');if(!cur||cur.kind!=='pts'||colMode==='rgb'){L.hidden=true;return}
   const d=cur.data;L.hidden=false;
@@ -1771,7 +1801,7 @@ async function loadObj(files){
 }
 function setShade(on){if(!cur||cur.kind!=='mesh')return;cur.shade=on;cur.mesh.traverse(o=>{if(o.isMesh)o.material=on?o.userData.lit:o.userData.flat});$('#shade').setAttribute('aria-pressed',on);setWire(cur.wire||false)}
 function setWire(on){if(!cur||cur.kind!=='mesh')return;cur.wire=on;cur.mesh.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>m.wireframe=on)});$('#wire').setAttribute('aria-pressed',on);req()}
-function setUp(zUp){if(!cur||cur.kind!=='mesh')return;cur.zUp=zUp;outer.rotation.set(zUp?0:Math.PI/2,0,0);outer.updateMatrixWorld(true);$('#upax').textContent='上: '+(zUp?'Z':'Y');clearMeasure();req()}
+function setUp(zUp){if(!cur||cur.kind!=='mesh')return;secExit();cur.zUp=zUp;outer.rotation.set(zUp?0:Math.PI/2,0,0);outer.updateMatrixWorld(true);$('#upax').textContent='上: '+(zUp?'Z':'Y');clearMeasure();req()}
 $('#shade').onclick=()=>setShade(!cur.shade);
 $('#wire').onclick=()=>setWire(!cur.wire);
 $('#upax').onclick=()=>{setUp(!cur.zUp);setView('fit')};
@@ -1785,7 +1815,7 @@ $('#infoBtn').onclick=e=>{const b=e.currentTarget,on=b.getAttribute('aria-presse
 // ---------- measure ----------
 let measOn=false,picks=[];const mg=new THREE.Group();scene.add(mg);
 function clearMeasure(){picks=[];while(mg.children.length){const o=mg.children.pop();o.geometry&&o.geometry.dispose();o.material&&o.material.dispose()}$('#meas').hidden=true;req()}
-$('#measBtn').onclick=e=>{measOn=!measOn;e.currentTarget.setAttribute('aria-pressed',measOn);clearMeasure();if(measOn){$('#meas').hidden=false;$('#meas').innerHTML='<h2>計測</h2><p>1点目をタップしてください</p>'}};
+$('#measBtn').onclick=e=>{if(SEC.mode)secExit();measOn=!measOn;e.currentTarget.setAttribute('aria-pressed',measOn);clearMeasure();if(measOn){$('#meas').hidden=false;$('#meas').innerHTML='<h2>計測</h2><p>1点目をタップしてください</p>'}};
 const ray=new THREE.Raycaster();
 function realOf(p){const l=cur.obj.worldToLocal(p.clone());l.add(cur.offset);return l}
 function pick(x,y){
@@ -1814,8 +1844,158 @@ function onPick(p){
 }
 let down=null;
 cv.addEventListener('pointerdown',e=>{down={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId,multi:!!down}});
-cv.addEventListener('pointerup',e=>{const d=down;down=null;if(!measOn||!cur||!d||d.multi)return;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>8||performance.now()-d.t>500)return;const p=pick(e.clientX,e.clientY);if(p)onPick(p)});
+cv.addEventListener('pointerup',e=>{const d=down;down=null;if(!cur||!d||d.multi)return;if(Math.hypot(e.clientX-d.x,e.clientY-d.y)>8||performance.now()-d.t>500)return;if(SEC.mode){secTap(e.clientX,e.clientY);return}if(!measOn)return;const p=pick(e.clientX,e.clientY);if(p)onPick(p)});
 cv.addEventListener('pointercancel',()=>{down=null});
+
+// ---------- section (断面) ----------
+renderer.localClippingEnabled=true;
+const SEC={mode:0,A:null,B:null,off:0,w:0.02,ex:1,data:null,v:null,read:null};
+const secG=new THREE.Group();scene.add(secG);
+const secCv=$('#secCv'),sctx=secCv.getContext('2d');
+const hOff=()=>cur.kind==='mesh'&&!cur.zUp?cur.offset.y:cur.offset.z;
+function secHint(html){const M=$('#meas');M.hidden=!html;M.innerHTML=html||''}
+function secDispose(){while(secG.children.length){const o=secG.children.pop();o.geometry&&o.geometry.dispose();o.material&&o.material.dispose()}}
+function eachMat(f){if(!cur)return;cur.obj.traverse(o=>{const ms=[];if(o.material)ms.push(...[].concat(o.material));if(o.userData.alt)ms.push(...[].concat(o.userData.alt));if(o.userData.lit)ms.push(...[].concat(o.userData.lit));new Set(ms).forEach(f)})}
+function setClip(planes){eachMat(m=>{m.clippingPlanes=planes;m.needsUpdate=true});req()}
+function secReset(){SEC.A=SEC.B=null;SEC.data=null;SEC.off=0;SEC.read=null;SEC.v=null;secDispose();setClip(null);$('#sec').hidden=true;$('#secRead').textContent='';req()}
+function secExit(){SEC.mode=0;secReset();$('#secBtn').setAttribute('aria-pressed',false);secHint('')}
+$('#secBtn').onclick=()=>{
+  if(SEC.mode){secExit();return}
+  if(!cur)return;
+  if(measOn){measOn=false;$('#measBtn').setAttribute('aria-pressed',false);clearMeasure()}
+  SEC.mode=1;secReset();$('#secBtn').setAttribute('aria-pressed',true);setView('top');
+  secHint('<h2>断面</h2><p>断面線の<b style="color:var(--ice)">始点</b>をタップしてください（上から見ると決めやすいです）</p>');
+};
+function secMarker(p){const {s}=bounds();const m=new THREE.Mesh(new THREE.SphereGeometry(s.radius*0.008,16,12),new THREE.MeshBasicMaterial({color:0xff2e7e,depthTest:false}));m.renderOrder=10;m.position.copy(p);secG.add(m)}
+function secTap(x,y){
+  let p=pick(x,y);
+  if(!p){const r=cv.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1),camera);
+    const {s}=bounds();p=ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,0,1),-s.center.z),new THREE.Vector3());if(!p)return}
+  if(SEC.mode===2){secReset();SEC.mode=1}
+  if(!SEC.A){SEC.A=p.clone();secMarker(p);secHint('<h2>断面</h2><p><b style="color:var(--ice)">終点</b>をタップしてください</p>');req();return}
+  if(Math.hypot(p.x-SEC.A.x,p.y-SEC.A.y)<1e-6)return;
+  SEC.B=p.clone();SEC.off=0;SEC.mode=2;secHint('');$('#sec').hidden=false;secBuild(true);
+}
+function secAxes(){const A=SEC.A,B=SEC.B;const L=Math.hypot(B.x-A.x,B.y-A.y);const u=new THREE.Vector3((B.x-A.x)/L,(B.y-A.y)/L,0);const n=new THREE.Vector3(-u.y,u.x,0);
+  const a=new THREE.Vector3(A.x+n.x*SEC.off,A.y+n.y*SEC.off,0);return{L,u,n,a}}
+function secBuild(fit){
+  if(!cur||!SEC.B)return;const {L,u,n,a}=secAxes();const hw=SEC.w/2,H=hOff();
+  const pt=[],pz=[],pi=[],sg=[];let zmin=Infinity,zmax=-Infinity;
+  if(cur.kind==='pts'){
+    const P=cur.data.pos,N=cur.data.n;
+    for(let k=0;k<N;k++){const dx=P[k*3]-a.x,dy=P[k*3+1]-a.y,d=dx*n.x+dy*n.y;if(d>hw||d<-hw)continue;const t=dx*u.x+dy*u.y;if(t<0||t>L)continue;
+      const z=P[k*3+2]+H;pt.push(t);pz.push(z);pi.push(k);if(z<zmin)zmin=z;if(z>zmax)zmax=z}
+  }else{
+    cur.mesh.updateMatrixWorld(true);
+    cur.mesh.traverse(o=>{if(!o.isMesh)return;const e=o.matrixWorld.elements,P=o.geometry.attributes.position.array,cnt=P.length/9;
+      const w=new Float64Array(9),dd=[0,0,0];
+      for(let f=0;f<cnt;f++){
+        for(let v=0;v<3;v++){const i=f*9+v*3,x=P[i],y=P[i+1],z=P[i+2];
+          const X=e[0]*x+e[4]*y+e[8]*z+e[12],Y=e[1]*x+e[5]*y+e[9]*z+e[13],Z=e[2]*x+e[6]*y+e[10]*z+e[14];
+          w[v*3]=X;w[v*3+1]=Y;w[v*3+2]=Z;dd[v]=(X-a.x)*n.x+(Y-a.y)*n.y}
+        if((dd[0]>0&&dd[1]>0&&dd[2]>0)||(dd[0]<0&&dd[1]<0&&dd[2]<0))continue;
+        const q=[];
+        for(let v=0;v<3;v++){const v2=(v+1)%3,d1=dd[v],d2=dd[v2];if((d1<=0&&d2>0)||(d1>0&&d2<=0)){const s=d1/(d1-d2);
+          const X=w[v*3]+(w[v2*3]-w[v*3])*s,Y=w[v*3+1]+(w[v2*3+1]-w[v*3+1])*s,Z=w[v*3+2]+(w[v2*3+2]-w[v*3+2])*s;q.push((X-a.x)*u.x+(Y-a.y)*u.y,Z+H)}}
+        if(q.length<4)continue;let [t1,z1,t2,z2]=q;
+        if((t1<0&&t2<0)||(t1>L&&t2>L))continue;
+        if(t1<0||t1>L||t2<0||t2>L){const dt=t2-t1,dz=z2-z1;if(Math.abs(dt)<1e-12)continue;let s0=-t1/dt,s1=(L-t1)/dt;if(s0>s1){const x=s0;s0=s1;s1=x}const a0=Math.max(0,s0),a1=Math.min(1,s1);if(a0>=a1)continue;
+          const T1=t1+dt*a0,Z1=z1+dz*a0,T2=t1+dt*a1,Z2=z1+dz*a1;t1=T1;z1=Z1;t2=T2;z2=Z2}
+        sg.push(t1,z1,t2,z2);const lo=z1<z2?z1:z2,hi=z1<z2?z2:z1;if(lo<zmin)zmin=lo;if(hi>zmax)zmax=hi}
+    });
+  }
+  if(!isFinite(zmin)){const {b}=bounds();zmin=b.min.z+H;zmax=b.max.z+H}
+  SEC.data={L,u,n,a,t:pt,z:pz,idx:pi,sg,zmin,zmax};
+  // 3D helpers
+  secDispose();
+  const {b}=bounds();const z0=b.min.z-(b.max.z-b.min.z)*0.05,z1=b.max.z+(b.max.z-b.min.z)*0.05;
+  const A2=a.clone(),B2=a.clone().addScaledVector(u,L);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([A2.x,A2.y,z0,B2.x,B2.y,z0,B2.x,B2.y,z1,A2.x,A2.y,z0,B2.x,B2.y,z1,A2.x,A2.y,z1],3));
+  const pl=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xff2e7e,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false}));secG.add(pl);
+  const lg=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(A2.x,A2.y,z1),new THREE.Vector3(B2.x,B2.y,z1),new THREE.Vector3(B2.x,B2.y,z0),new THREE.Vector3(A2.x,A2.y,z0),new THREE.Vector3(A2.x,A2.y,z1)]);
+  const ln=new THREE.Line(lg,new THREE.LineBasicMaterial({color:0xff2e7e,depthTest:false}));ln.renderOrder=9;secG.add(ln);
+  secMarker(new THREE.Vector3(A2.x,A2.y,SEC.A.z));secMarker(new THREE.Vector3(B2.x,B2.y,SEC.B.z));
+  secApplyClip();
+  $('#secLen').textContent=`A→B ${fmt(L,3)} m`;$('#secOff').textContent=`ずらし ${SEC.off>=0?'+':''}${fmt(SEC.off,3)}`;
+  $('#secWl').hidden=cur.kind!=='pts';
+  $('#secNote').textContent=cur.kind==='pts'?`幅 ${SEC.w*100}cm の範囲の点 ${pt.length.toLocaleString()} 点`:`断面線 ${(sg.length/4).toLocaleString()} 区間`;
+  if(fit||!SEC.v)secFit();else secDraw();
+}
+function secApplyClip(){
+  if(!SEC.data){setClip(null);return}const {n,a}=SEC.data,c=n.x*a.x+n.y*a.y,hw=SEC.w/2,m=$('#secClip').value;
+  const P=(nx,ny,k)=>new THREE.Plane(new THREE.Vector3(nx,ny,0),k);
+  setClip(m==='none'?null:m==='front'?[P(-n.x,-n.y,c)]:m==='back'?[P(n.x,n.y,-c)]:[P(n.x,n.y,-c+hw),P(-n.x,-n.y,c+hw)]);
+}
+$('#secClip').onchange=secApplyClip;
+$('#secW').onchange=e=>{SEC.w=+e.target.value;secBuild(false)};
+$('#secEx').onchange=e=>{SEC.ex=+e.target.value;secFit()};
+$('#secFwd').onclick=()=>{SEC.off+=SEC.w;secBuild(false)};
+$('#secBack').onclick=()=>{SEC.off-=SEC.w;secBuild(false)};
+$('#secClose').onclick=secExit;
+
+// 2D view
+function secSize(){const r=secCv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);secCv.width=Math.max(1,r.width*d|0);secCv.height=Math.max(1,r.height*d|0);return{W:r.width,H:r.height,d}}
+function secFit(){const D=SEC.data;if(!D)return;const {W,H}=secSize();const p=44,dz=Math.max(D.zmax-D.zmin,1e-3),L=Math.max(D.L,1e-3);
+  const s=Math.min((W-p*2)/L,(H-p*2)/(dz*SEC.ex));SEC.v={s,tx:(W-L*s)/2,ty:H/2+(D.zmin+D.zmax)/2*s*SEC.ex};secDraw()}
+const nice=px=>{const c=[0.001,0.002,0.005,0.01,0.02,0.05,0.1,0.2,0.5,1,2,5,10,20,50,100,200,500];for(const v of c)if(v*px>=56)return v;return 1000};
+function secDraw(){
+  const D=SEC.data,V=SEC.v;if(!D||!V||$('#sec').hidden)return;const {W,H,d}=secSize();const g=sctx;g.setTransform(d,0,0,d,0,0);
+  g.fillStyle='#f4fafc';g.fillRect(0,0,W,H);
+  const X=t=>V.tx+t*V.s,Y=z=>V.ty-z*V.s*SEC.ex;
+  const sx=nice(V.s),sy=nice(V.s*SEC.ex),dg=v=>v<0.01?3:v<0.1?2:v<1?1:0;
+  g.lineWidth=1;g.font='12px Inter,sans-serif';g.textBaseline='middle';
+  g.strokeStyle='#d5e6ec';g.fillStyle='#4d7180';
+  for(let t=Math.ceil(-V.tx/V.s/sx)*sx;X(t)<W;t+=sx){const x=Math.round(X(t))+.5;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke();g.textAlign='center';g.fillText(t.toFixed(dg(sx)),x,H-10)}
+  for(let z=Math.floor((V.ty-H)/(V.s*SEC.ex)/sy)*sy;Y(z)>0;z+=sy){const y=Math.round(Y(z))+.5;if(y>H)continue;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke();g.textAlign='left';g.fillText(z.toFixed(Math.max(2,dg(sy))),6,y-8)}
+  // 0 and L ends
+  g.strokeStyle='#ff2e7e';g.setLineDash([5,4]);[0,D.L].forEach(t=>{const x=Math.round(X(t))+.5;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()});g.setLineDash([]);
+  g.fillStyle='#ff2e7e';g.font='700 15px "Space Grotesk",Inter,sans-serif';g.textAlign='center';g.fillText('A',X(0),14);g.fillText('B',X(D.L),14);
+  if(cur.kind==='pts'){const C=cur.obj.geometry.attributes.color.array,r=Math.max(1.6,+$('#psize').value*0.9);
+    for(let i=0;i<D.t.length;i++){const k=D.idx[i];g.fillStyle=`rgb(${C[k*3]},${C[k*3+1]},${C[k*3+2]})`;g.fillRect(X(D.t[i])-r/2,Y(D.z[i])-r/2,r,r)}}
+  else{g.strokeStyle='#06222e';g.lineWidth=1.6;g.beginPath();const S=D.sg;for(let i=0;i<S.length;i+=4){g.moveTo(X(S[i]),Y(S[i+1]));g.lineTo(X(S[i+2]),Y(S[i+3]))}g.stroke()}
+  if(SEC.read){const {t,z}=SEC.read;g.strokeStyle='#ff2e7e';g.lineWidth=1;g.beginPath();g.moveTo(X(t),0);g.lineTo(X(t),H);g.moveTo(0,Y(z));g.lineTo(W,Y(z));g.stroke()}
+}
+new ResizeObserver(()=>{if(SEC.v)secDraw()}).observe(secCv);
+// pan / pinch / tap on the profile
+const sp=new Map();let sgest=null;
+secCv.addEventListener('pointerdown',e=>{secCv.setPointerCapture(e.pointerId);sp.set(e.pointerId,{x:e.clientX,y:e.clientY});sgest={moved:false,t:performance.now(),v:{...SEC.v},pts:new Map([...sp].map(([k,p])=>[k,{...p}]))}});
+secCv.addEventListener('pointermove',e=>{if(!sp.has(e.pointerId)||!sgest||!SEC.v)return;sp.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const st=[...sgest.pts.values()],now=[...sp.values()];if(now.length!==st.length)return;
+  if(now.length===1){const dx=now[0].x-st[0].x,dy=now[0].y-st[0].y;if(Math.hypot(dx,dy)>6)sgest.moved=true;SEC.v.tx=sgest.v.tx+dx;SEC.v.ty=sgest.v.ty+dy}
+  else{sgest.moved=true;const r=secCv.getBoundingClientRect();const d0=Math.hypot(st[0].x-st[1].x,st[0].y-st[1].y),d1=Math.hypot(now[0].x-now[1].x,now[0].y-now[1].y);const k=d1/Math.max(d0,1);
+    const mx0=(st[0].x+st[1].x)/2-r.left,my0=(st[0].y+st[1].y)/2-r.top,mx1=(now[0].x+now[1].x)/2-r.left,my1=(now[0].y+now[1].y)/2-r.top;
+    SEC.v.s=sgest.v.s*k;SEC.v.tx=mx1-(mx0-sgest.v.tx)*k;SEC.v.ty=my1-(my0-sgest.v.ty)*k}
+  secDraw()});
+const sEnd=e=>{if(!sp.has(e.pointerId))return;sp.delete(e.pointerId);
+  if(sgest&&!sgest.moved&&sgest.pts.size===1&&performance.now()-sgest.t<500&&SEC.v){const r=secCv.getBoundingClientRect();const t=(e.clientX-r.left-SEC.v.tx)/SEC.v.s,z=(SEC.v.ty-(e.clientY-r.top))/(SEC.v.s*SEC.ex);
+    const now=performance.now();if(SEC.lastTap&&now-SEC.lastTap<320){SEC.read=null;$('#secRead').textContent='';SEC.lastTap=0;secFit();return}SEC.lastTap=now;
+    SEC.read={t,z};$('#secRead').textContent=`A から ${fmt(t,3)} m　標高 ${fmt(z,3)} m`;secDraw()}
+  sgest=sp.size?{moved:true,t:0,v:{...SEC.v},pts:new Map([...sp].map(([k,p])=>[k,{...p}]))}:null};
+secCv.addEventListener('pointerup',sEnd);secCv.addEventListener('pointercancel',sEnd);
+secCv.addEventListener('wheel',e=>{e.preventDefault();if(!SEC.v)return;const r=secCv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,k=Math.exp(-e.deltaY*0.0015);
+  SEC.v.s*=k;SEC.v.tx=mx-(mx-SEC.v.tx)*k;SEC.v.ty=my-(my-SEC.v.ty)*k;secDraw()},{passive:false});
+
+// export
+function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
+  if(window.self!==window.top)$('#secNote').textContent='この画面では保存できないことがあります。GitHub版（ホーム画面のアプリ）なら保存できます。'}
+const baseName=()=>($('#fname').textContent.split(/\s/)[0].replace(/\.[^.]+$/,'')||'section')+'_断面';
+function realXY(t,z){const D=SEC.data;const w=new THREE.Vector3(D.a.x+D.u.x*t,D.a.y+D.u.y*t,z-hOff());return realOf(w)}
+$('#secCsv').onclick=()=>{const D=SEC.data;if(!D)return;const rows=[];
+  if(cur.kind==='pts'){rows.push('距離_m,標高_m,X,Y,Z');for(let i=0;i<D.t.length;i++){const r=realXY(D.t[i],D.z[i]);rows.push([D.t[i].toFixed(4),D.z[i].toFixed(4),r.x.toFixed(4),r.y.toFixed(4),r.z.toFixed(4)].join(','))}}
+  else{rows.push('区間,端,距離_m,標高_m,X,Y,Z');for(let i=0,s=1;i<D.sg.length;i+=4,s++)for(let e=0;e<2;e++){const t=D.sg[i+e*2],z=D.sg[i+e*2+1],r=realXY(t,z);rows.push([s,e?'終':'始',t.toFixed(4),z.toFixed(4),r.x.toFixed(4),r.y.toFixed(4),r.z.toFixed(4)].join(','))}}
+  save(new Blob(['\ufeff'+rows.join('\r\n')],{type:'text/csv'}),baseName()+'.csv')};
+$('#secPng').onclick=()=>{secCv.toBlob(b=>b&&save(b,baseName()+'.png'),'image/png')};
+$('#secSvg').onclick=()=>{const D=SEC.data;if(!D)return;const S=+$('#secScale').value,k=1000/S,m=15;
+  const lv=Math.floor(D.zmin*10)/10;const W=D.L*k+m*2,top=D.zmax,Hh=(top-lv)*k+m*2+10;
+  const X=t=>(m+t*k).toFixed(3),Y=z=>(m+10+(top-z)*k).toFixed(3);
+  const o=[`<svg xmlns="http://www.w3.org/2000/svg" width="${W.toFixed(2)}mm" height="${Hh.toFixed(2)}mm" viewBox="0 0 ${W.toFixed(3)} ${Hh.toFixed(3)}">`,
+    `<g id="水平線" stroke="#000" stroke-width="0.25" stroke-dasharray="2 1"><line x1="${X(0)}" y1="${Y(lv)}" x2="${X(D.L)}" y2="${Y(lv)}"/></g>`,
+    `<text x="${X(0)}" y="${(+Y(lv)+4).toFixed(2)}" font-size="3">${lv.toFixed(2)}m</text>`,
+    `<text x="${X(0)}" y="${m}" font-size="4" text-anchor="middle">A</text><text x="${X(D.L)}" y="${m}" font-size="4" text-anchor="middle">B</text>`,
+    `<text x="${X(D.L)}" y="${(Hh-2).toFixed(2)}" font-size="2.5" text-anchor="end">S=1/${S}</text>`];
+  if(cur.kind==='pts'){o.push('<g id="点群">');const C=cur.obj.geometry.attributes.color.array;for(let i=0;i<D.t.length;i++){const q=D.idx[i];o.push(`<circle cx="${X(D.t[i])}" cy="${Y(D.z[i])}" r="0.15" fill="rgb(${C[q*3]},${C[q*3+1]},${C[q*3+2]})"/>`)}o.push('</g>')}
+  else{o.push('<g id="断面線" stroke="#000" stroke-width="0.3" fill="none" stroke-linecap="round">');for(let i=0;i<D.sg.length;i+=4)o.push(`<line x1="${X(D.sg[i])}" y1="${Y(D.sg[i+1])}" x2="${X(D.sg[i+2])}" y2="${Y(D.sg[i+3])}"/>`);o.push('</g>')}
+  o.push('</svg>');save(new Blob([o.join('\n')],{type:'image/svg+xml'}),baseName()+`_S${S}.svg`)};
 
 // ---------- open files ----------
 async function openFiles(list){
