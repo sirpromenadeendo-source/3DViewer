@@ -52,6 +52,8 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
 #busy .box{width:min(360px,80%);text-align:center}
 #busy .track{height:8px;background:var(--ink3);border-radius:4px;overflow:hidden;margin-top:12px}
 #busy .fill{height:100%;width:0;background:var(--pink);transition:width .15s}
+#toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;gap:10px;align-items:center;background:var(--ice);color:var(--ink);border-radius:12px;padding:6px 6px 6px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.3);z-index:5}
+#toast button{background:var(--ink);color:var(--ice);border-color:var(--ink);min-height:36px}
 #sample{position:absolute;right:max(12px,var(--safe-r));bottom:12px;font-size:12px;color:var(--mute);background:rgba(6,34,46,.7);padding:6px 10px;border-radius:8px}
 #help{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,18,25,.7);padding:16px}
 #help .card{position:relative;max-width:520px;font-size:14px;line-height:1.6;max-height:100%;overflow:auto}
@@ -90,6 +92,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
     <div id="info" class="card" hidden></div>
     <div id="meas" class="card" hidden></div>
     <div id="sample">サンプル：自動生成した土坑と溝の点群</div>
+    <div id="toast" hidden></div>
     <div id="drop"></div>
     <div id="busy" hidden><div class="box"><div id="busyTxt">読み込み中…</div><div class="track"><div class="fill" id="busyFill"></div></div><div id="busySub" style="color:var(--mute);font-size:12px;margin-top:8px"></div></div></div>
     <div id="help" hidden><div class="card">
@@ -99,6 +102,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
         <li><b>点群</b>：.laz / .las を1つ選びます。読み込む点が多すぎるときは「最大点数」で間引きます。</li>
         <li>1本指でドラッグ：全方向に回転（下からも見られます）　2本指：移動・拡大縮小</li>
         <li>向きが分からなくなったら「全体」「上」「正面」「側面」で戻せます。</li>
+        <li>見やすい向きにして<b>「正面に設定」</b>を押すと、その向きが正面になり、側面・上・全体もそれに合わせて変わります。ファイルごとに保存され、次に開いたときも使われます。</li>
         <li><b>断面</b>をオンにして始点と終点をタップすると、その線を含む面に正対した<b>オルソ画像</b>が下に出ます。上方向は「鉛直」か「画面の上」（終点をタップした時の画面の上）を選べ、⟲⟳で回転、「裏から」で反対側から見られます。「手前」「奥」で写す範囲を決め、PNGまたは縮尺付きSVGで保存できます。</li>
         <li><b>計測</b>をオンにして2点をタップすると、斜距離・水平距離・比高と座標を表示します。</li>
         <li>色分けは RGB・標高・反射強度・分類から選べます（点群のみ）。</li>
@@ -131,7 +135,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
   </div>
   <div id="bar">
     <div class="grp"><span class="lab">視点</span>
-      <button data-view="fit">全体</button><button data-view="top">上</button><button data-view="front">正面</button><button data-view="side">側面</button>
+      <button data-view="fit">全体</button><button data-view="top">上</button><button data-view="front">正面</button><button data-view="side">側面</button><button id="setFront">正面に設定</button>
     </div>
     <div class="grp" id="gColor"><span class="lab">色</span>
       <button data-col="rgb">RGB</button><button data-col="z">標高</button><button data-col="i">強度</button><button data-col="c">分類</button>
@@ -1457,18 +1461,40 @@ function clearScene(){
 
 // ---------- view ----------
 function bounds(){const b=new THREE.Box3().setFromObject(outer);const s=b.getBoundingSphere(new THREE.Sphere());return{b,s}}
+// 正面の向き（ファイルごとに保存）。d=正面から見るときのカメラ側の向き, u=画面の上
+const FKEY=k=>'3dview.front.'+k;
+function loadFront(){if(!cur)return;cur.front=null;try{const j=localStorage.getItem(FKEY(cur.key));if(j){const f=JSON.parse(j);if(Array.isArray(f.d)&&Array.isArray(f.u))cur.front=f}}catch(e){}}
+function storeFront(f){try{if(f)localStorage.setItem(FKEY(cur.key),JSON.stringify(f));else localStorage.removeItem(FKEY(cur.key));return true}catch(e){return false}}
+function frameAxes(){
+  let d=new THREE.Vector3(0,-1,0),up=new THREE.Vector3(0,0,1);
+  if(cur&&cur.front){const q=outer.quaternion;d=new THREE.Vector3(...cur.front.d).applyQuaternion(q).normalize();up=new THREE.Vector3(...cur.front.u).applyQuaternion(q).normalize()}
+  const right=new THREE.Vector3().crossVectors(up,d).normalize();return{d,up,right}
+}
 function setView(kind){
-  if(!cur)return;const {s}=bounds();const r=Math.max(s.radius,1e-3);const d=r/Math.sin(camera.fov*Math.PI/360)*1.05;
-  const c=s.center;let dir;
-  if(kind==='top')dir=new THREE.Vector3(0,0,1);
-  else if(kind==='front')dir=new THREE.Vector3(0,-1,0.0001);
-  else if(kind==='side')dir=new THREE.Vector3(1,0,0.0001);
-  else dir=new THREE.Vector3(0.55,-0.75,0.65);
+  if(!cur)return;const {s}=bounds();const r=Math.max(s.radius,1e-3);const dist=r/Math.sin(camera.fov*Math.PI/360)*1.05;
+  const c=s.center,{d,up,right}=frameAxes();let dir,cu;
+  if(kind==='top'){dir=up.clone();cu=d.clone().negate()}
+  else if(kind==='front'){dir=d.clone();cu=up.clone()}
+  else if(kind==='side'){dir=right.clone();cu=up.clone()}
+  else{dir=right.clone().multiplyScalar(0.55).addScaledVector(d,0.75).addScaledVector(up,0.65);cu=up.clone()}
   dir.normalize();
   camera.near=r/1000;camera.far=r*100;camera.updateProjectionMatrix();
-  camera.up.copy(kind==='top'?new THREE.Vector3(0,1,0):new THREE.Vector3(0,0,1));
-  camera.position.copy(c).addScaledVector(dir,d);controls.target.copy(c);camera.lookAt(c);controls.update();req();
+  camera.up.copy(cu);
+  camera.position.copy(c).addScaledVector(dir,dist);controls.target.copy(c);camera.lookAt(c);controls.update();req();
 }
+let toastT=0;
+function toast(msg,undo){const t=$('#toast');t.innerHTML='';const sp=document.createElement('span');sp.textContent=msg;t.appendChild(sp);
+  if(undo){const b=document.createElement('button');b.textContent='元に戻す';b.onclick=()=>{undo();t.hidden=true};t.appendChild(b)}
+  t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,6000)}
+$('#setFront').onclick=()=>{
+  if(!cur)return;camera.updateMatrixWorld();
+  const d=camera.position.clone().sub(controls.target).normalize();
+  const up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);up.addScaledVector(d,-up.dot(d)).normalize();
+  const qi=outer.quaternion.clone().invert();
+  const prev=cur.front;cur.front={d:d.applyQuaternion(qi).toArray(),u:up.applyQuaternion(qi).toArray()};
+  const ok=storeFront(cur.front);
+  toast(ok?'今の向きを「正面」にして保存しました。次にこのファイルを開いたときも使います。':'今の向きを「正面」にしました（この画面では保存できないため、閉じると元に戻ります）。',()=>{cur.front=prev;storeFront(prev)});
+};
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 
 // ---------- points ----------
@@ -2046,6 +2072,7 @@ async function openFiles(list){
     if(las){await loadLas(las);$('#fname').textContent=las.name}
     else if(obj){await loadObj(files);$('#fname').textContent=obj.name+(files.length>1?`　ほか${files.length-1}ファイル`:'')}
     else throw new Error('.obj / .las / .laz が見つかりません');
+    const f0=las||obj;cur.key=`${f0.name}|${f0.size}`;loadFront();setView(cur.front?'front':'fit');
     $('#sample').hidden=true;
   }catch(err){busy(false);console.error(err);showErr(err)}
 }
@@ -2075,7 +2102,7 @@ function sample(){
   buildPoints({n,pos,z,inten,cls,rgb,offset:new THREE.Vector3(0,0,20),meta:{種類:'サンプル（自動生成）',表示点数:n.toLocaleString(),大きさ:`${W} × ${H} m`,内容:'土坑・溝・ピットのある調査区面'}});
   setView('fit');
 }
-resize();sample();loop();
+resize();sample();cur.key='sample';loadFront();setView(cur.front?'front':'fit');loop();
 }
 </script>
 
