@@ -103,7 +103,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
         <li>1本指でドラッグ：全方向に回転（下からも見られます）　2本指：移動・拡大縮小</li>
         <li>向きが分からなくなったら「全体」「上」「正面」「側面」で戻せます。</li>
         <li>見やすい向きにして<b>「正面に設定」</b>を押すと、その向きが正面になり、側面・上・全体もそれに合わせて変わります。ファイルごとに保存され、次に開いたときも使われます。</li>
-        <li><b>断面</b>を押すと上から見た図になります。断面線の始点と終点をタップすると、その線で<b>鉛直に切った断面のオルソ画像</b>が下に出ます（正面側から見た向き。黄色の矢印が見る向き）。赤い始点・終点はドラッグで動かせます。解像度は「モデルと同じ」が初期値で、テクスチャの画素や点の間隔に合わせます。「手前」「奥」で写す範囲を決め、PNGまたは縮尺付きSVGで保存できます。</li>
+        <li><b>断面</b>を押すと上から見た図になります。始点（切る位置）と終点（左右の範囲）をタップすると、<b>保存した正面に平行な鉛直面</b>で切った断面のオルソ画像が下に出ます（正面側から見た向き。黄色の矢印が見る向き）。赤い始点・終点はドラッグで動かせます。解像度は「モデルと同じ」が初期値で、テクスチャの画素や点の間隔に合わせます。「手前」「奥」で写す範囲を決め、PNGまたは縮尺付きSVGで保存できます。</li>
         <li><b>計測</b>をオンにして2点をタップすると、斜距離・水平距離・比高と座標を表示します。</li>
         <li>色分けは RGB・標高・反射強度・分類から選べます（点群のみ）。</li>
         <li>ファイルは端末の中だけで処理され、どこにも送信しません。</li>
@@ -1889,7 +1889,7 @@ function eachMat(f){if(!cur)return;cur.obj.traverse(o=>{const ms=[];if(o.materia
 function setClip(planes){eachMat(m=>{m.clippingPlanes=planes;m.needsUpdate=true});req()}
 function secReset(){SEC.job++;SEC.A=SEC.B=null;SEC.O=null;SEC.off=0;SEC.read=null;SEC.v=null;secDispose();setClip(null);$('#sec').hidden=true;$('#secRead').textContent='';req()}
 function secExit(){SEC.mode=0;secReset();$('#secBtn').setAttribute('aria-pressed',false);secHint('')}
-const PICK_HINT='<h2>断面の位置</h2><p>上から見た図で、断面線の<b style="color:var(--ice)">始点</b>と<b style="color:var(--ice)">終点</b>をタップしてください。鉛直に切り、正面側から見たオルソ画像を作ります。</p>';
+const PICK_HINT='<h2>断面の位置</h2><p>保存した正面に平行な鉛直面で切り、正面側から見たオルソ画像を作ります。</p><p>上から見た図で<b style="color:var(--ice)">始点</b>（切る位置）と<b style="color:var(--ice)">終点</b>（左右の範囲）をタップしてください。</p>';
 $('#secBtn').onclick=()=>{
   if(SEC.mode){secExit();return}
   if(!cur)return;
@@ -1910,11 +1910,15 @@ function secTap(x,y){
 }
 // 鉛直断面の座標系: n=見る側(正面側)向きの水平法線, v=鉛直上, r=画像の右, u=A→B
 function secBasis(){
-  const A=SEC.A,B=SEC.B;const u=V3(B.x-A.x,B.y-A.y,0);const L=u.length();if(L<1e-6)return null;u.normalize();
-  const n=V3(-u.y,u.x,0);const F=frameAxes();const fd=V3(F.d.x,F.d.y,0);
-  if(fd.lengthSq()>1e-8){if(n.dot(fd)<0)n.negate()}else if(n.dot(V3(0,-1,0))<0)n.negate();
+  const A=SEC.A,B=SEC.B;const v=V3(0,0,1);const F=frameAxes();
+  let n=V3(F.d.x,F.d.y,0);let u,L;
+  if(n.lengthSq()>1e-6){ // 保存した正面に平行な鉛直面（正面側から見る）
+    n.normalize();const r0=V3().crossVectors(v,n).normalize();const dd=(B.x-A.x)*r0.x+(B.y-A.y)*r0.y;L=Math.abs(dd);if(L<1e-6)return null;u=r0.multiplyScalar(dd<0?-1:1);
+  }else{ // 正面が真上・真下向きのときは、始点→終点の向きで切る
+    u=V3(B.x-A.x,B.y-A.y,0);L=u.length();if(L<1e-6)return null;u.normalize();n=V3(-u.y,u.x,0);if(n.dot(V3(0,-1,0))<0)n.negate();
+  }
   if(SEC.flip)n.negate();
-  const a=V3(A.x,A.y,A.z).addScaledVector(n,-SEC.off);const v=V3(0,0,1);const r=V3().crossVectors(v,n).normalize();
+  const a=V3(A.x,A.y,A.z).addScaledVector(n,-SEC.off);const r=V3().crossVectors(v,n).normalize();
   return{A,B,a,u,L,n,v,r}
 }
 // 直交投影で描く（範囲 x0..x1 / y0..y1、W×H px、点サイズ ps px）。戻り値は下の行から。
