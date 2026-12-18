@@ -54,6 +54,16 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
 #busy .fill{height:100%;width:0;background:var(--pink);transition:width .15s}
 #toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;gap:10px;align-items:center;background:var(--ice);color:var(--ink);border-radius:12px;padding:6px 6px 6px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.3);z-index:5}
 #toast button{background:var(--ink);color:var(--ice);border-color:var(--ink);min-height:36px}
+#guide{position:absolute;inset:0;pointer-events:none;background:
+  linear-gradient(to bottom,transparent calc(50% - 1px),rgba(255,46,126,.9) calc(50% - 1px),rgba(255,46,126,.9) 50%,transparent 50%),
+  linear-gradient(to right,transparent calc(50% - 1px),rgba(255,46,126,.9) calc(50% - 1px),rgba(255,46,126,.9) 50%,transparent 50%),
+  repeating-linear-gradient(to bottom,transparent 0 calc(12.5% - 1px),rgba(223,241,247,.28) calc(12.5% - 1px) 12.5%),
+  repeating-linear-gradient(to right,transparent 0 calc(12.5% - 1px),rgba(223,241,247,.28) calc(12.5% - 1px) 12.5%)}
+#frontAdj{left:50%;bottom:12px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));z-index:4}
+#frontAdj h2{font:500 15px/1.2 "Space Grotesk",Inter,sans-serif;margin:0 0 6px}
+#frontAdj p{margin:0 0 8px;color:var(--mute)}
+.adjrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+.adjrow button{min-height:40px;padding:0 10px}
 #sample{position:absolute;right:max(12px,var(--safe-r));bottom:12px;font-size:12px;color:var(--mute);background:rgba(6,34,46,.7);padding:6px 10px;border-radius:8px}
 #help{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,18,25,.7);padding:16px}
 #help .card{position:relative;max-width:520px;font-size:14px;line-height:1.6;max-height:100%;overflow:auto}
@@ -92,6 +102,14 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
     <div id="info" class="card" hidden></div>
     <div id="meas" class="card" hidden></div>
     <div id="sample">サンプル：自動生成した土坑と溝の点群</div>
+    <div id="guide" hidden></div>
+    <div id="frontAdj" class="card" hidden>
+      <h2>正面の調整</h2>
+      <p>モデルを回して正面の向きにし、補助線を見ながら傾き（ねじれ）を直してから保存してください。</p>
+      <div class="adjrow"><span class="lab">傾き</span><button data-roll="-5">⟲5°</button><button data-roll="-1">⟲1°</button><button data-roll="-0.2">⟲0.2°</button><button data-roll="0.2">⟳0.2°</button><button data-roll="1">⟳1°</button><button data-roll="5">⟳5°</button></div>
+      <div class="adjrow"><button id="levelZ">水平に戻す（Zを上に）</button><button id="levelFront">保存済みの正面の上に合わせる</button></div>
+      <div class="adjrow"><button id="frontSave" class="primary">この向きを正面に保存</button><button id="frontCancel">やめる</button></div>
+    </div>
     <div id="toast" hidden></div>
     <div id="drop"></div>
     <div id="busy" hidden><div class="box"><div id="busyTxt">読み込み中…</div><div class="track"><div class="fill" id="busyFill"></div></div><div id="busySub" style="color:var(--mute);font-size:12px;margin-top:8px"></div></div></div>
@@ -102,8 +120,8 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
         <li><b>点群</b>：.laz / .las を1つ選びます。ファイルは必要な部分だけ少しずつ読むので、数GBのファイルでも開けます。表示する点は「最大点数」まで均等に間引きます。</li>
         <li>1本指でドラッグ：全方向に回転（下からも見られます）　2本指：移動・拡大縮小</li>
         <li>向きが分からなくなったら「全体」「上」「正面」「側面」で戻せます。</li>
-        <li>見やすい向きにして<b>「正面に設定」</b>を押すと、その向きが正面になり、側面・上・全体もそれに合わせて変わります。ファイルごとに保存され、次に開いたときも使われます。</li>
-        <li><b>断面</b>を押すと上から見た図になります。断面線の始点と終点をタップすると、2点を結んだ線で鉛直（保存した正面の上方向）に切り、<b>切った面の「厚さ」分だけ</b>を正面側から見たオルソ画像にします。メッシュは切り口が細くなるため、交線を「断面線」として重ねて描きます。奥まで見たいときは「奥の見通し」を選びます。「上から見る」で平面図に切り替え、赤い始点・終点と白い中央の点をドラッグして位置を調整できます。解像度は「モデルと同じ」が初期値です。PNGまたは縮尺付きSVG（断面線は線データ）で保存できます。</li>
+        <li><b>「正面に設定」</b>を押すと調整パネルと補助線が出ます。モデルを回して正面の向きにし、回しているうちに付いた傾き（ねじれ）は「傾き」のボタンや「水平に戻す」で直してから「この向きを正面に保存」を押します。側面・上・全体も正面に合わせて変わり、ファイルごとに保存されます。</li>
+        <li><b>断面</b>を押すと上から見た図になります。断面線の始点と終点をタップすると、2点を結んだ線で鉛直（保存した正面の上方向）に切り、<b>切った面の「厚さ」分だけ</b>を正面側から見たオルソ画像にします。メッシュは切り口が細くなるため、交線を「断面線」として重ねて描きます。切った面より奥は「見通し」として薄く描きます（初期値は全部。「なし」も選べます）。「上から見る」で平面図に切り替え、赤い始点・終点と白い中央の点をドラッグして位置を調整できます。解像度は「モデルと同じ」が初期値です。PNGまたは縮尺付きSVG（断面線は線データ）で保存できます。</li>
         <li><b>計測</b>をオンにして2点をタップすると、斜距離・水平距離・比高と座標を表示します。</li>
         <li>色分けは RGB・標高・反射強度・分類から選べます（点群のみ）。</li>
         <li>ファイルは端末の中だけで処理され、どこにも送信しません。</li>
@@ -118,7 +136,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
       <div class="secc">
                         <button id="secTop">上から見る</button><button id="secFlip" aria-pressed="false">裏から</button>
         <label class="lab">厚さ <select id="secThick" aria-label="断面の厚さ"><option value="0.005">5mm</option><option value="0.01">1cm</option><option value="0.02" selected>2cm</option><option value="0.05">5cm</option><option value="0.1">10cm</option></select></label>
-        <label class="lab">奥の見通し <select id="secBeyond" aria-label="奥の見通し"><option value="0" selected>なし</option><option value="0.5">50cm</option><option value="1">1m</option><option value="3">3m</option><option value="1e6">全部</option></select></label><button id="secCut" aria-pressed="true">断面線</button>
+        <label class="lab">奥の見通し <select id="secBeyond" aria-label="奥の見通し"><option value="0">なし</option><option value="0.5">50cm</option><option value="1">1m</option><option value="3">3m</option><option value="1e6" selected>全部</option></select></label><button id="secCut" aria-pressed="true">断面線</button>
         <button id="secBack" aria-label="手前へずらす">◀</button><span id="secOff" class="lab">ずらし 0.00</span><button id="secFwd" aria-label="奥へずらす">▶</button>
         <label class="lab">解像度 <select id="secRes" aria-label="解像度"><option value="auto" selected>モデルと同じ</option><option value="0.0005">0.5mm/px</option><option value="0.001">1mm/px</option><option value="0.002">2mm/px</option><option value="0.005">5mm/px</option><option value="0.01">1cm/px</option></select></label>
         <label class="lab" id="secPsL">点 <select id="secPs" aria-label="点の大きさ"><option value="auto" selected>自動</option><option value="1">1px</option><option value="2">2px</option><option value="3">3px</option><option value="5">5px</option><option value="8">8px</option></select></label>
@@ -1490,7 +1508,7 @@ let toastT=0;
 function toast(msg,undo){const t=$('#toast');t.innerHTML='';const sp=document.createElement('span');sp.textContent=msg;t.appendChild(sp);
   if(undo){const b=document.createElement('button');b.textContent='元に戻す';b.onclick=()=>{undo();t.hidden=true};t.appendChild(b)}
   t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,6000)}
-$('#setFront').onclick=()=>{
+function saveFront(){
   if(!cur)return;camera.updateMatrixWorld();
   const d=camera.position.clone().sub(controls.target).normalize();
   const up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);up.addScaledVector(d,-up.dot(d)).normalize();
@@ -1498,7 +1516,17 @@ $('#setFront').onclick=()=>{
   const prev=cur.front;cur.front={d:d.applyQuaternion(qi).toArray(),u:up.applyQuaternion(qi).toArray()};
   const ok=storeFront(cur.front);
   toast(ok?'今の向きを「正面」にして保存しました。次にこのファイルを開いたときも使います。':'今の向きを「正面」にしました（この画面では保存できないため、閉じると元に戻ります）。',()=>{cur.front=prev;storeFront(prev)});
-};
+}
+// 正面の調整: 画面の傾き（視線まわりの回転）を直してから保存する
+function rollView(deg){const d=camera.position.clone().sub(controls.target).normalize();camera.up.applyAxisAngle(d,deg*Math.PI/180);camera.lookAt(controls.target);controls.update();req()}
+function levelTo(up){const d=camera.position.clone().sub(controls.target).normalize();const u=up.clone().addScaledVector(d,-up.dot(d));if(u.lengthSq()<1e-6){toast('真上・真下から見ているため水平に合わせられません。少し横から見てください。');return}camera.up.copy(u.normalize());camera.lookAt(controls.target);controls.update();req()}
+const frontAdjOpen=on=>{$('#frontAdj').hidden=!on;$('#guide').hidden=!on;$('#setFront').setAttribute('aria-pressed',on)};
+$('#setFront').onclick=()=>{if(!cur)return;frontAdjOpen($('#frontAdj').hidden)};
+document.querySelectorAll('[data-roll]').forEach(b=>b.onclick=()=>rollView(+b.dataset.roll));
+$('#levelZ').onclick=()=>levelTo(new THREE.Vector3(0,0,1));
+$('#levelFront').onclick=()=>{if(!cur||!cur.front){toast('まだ正面が保存されていません。');return}levelTo(frameAxes().up)};
+$('#frontSave').onclick=()=>{saveFront();frontAdjOpen(false)};
+$('#frontCancel').onclick=()=>frontAdjOpen(false);
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 
 // ---------- points ----------
@@ -1902,7 +1930,7 @@ cv.addEventListener('pointercancel',()=>{down=null});
 
 // ---------- section ortho (断面オルソ・鉛直のみ) ----------
 renderer.localClippingEnabled=true;
-const SEC={mode:0,A:null,B:null,off:0,flip:false,O:null,v:null,read:null,grid:true,job:0};
+const SEC={fade:0.5,mode:0,A:null,B:null,off:0,flip:false,O:null,v:null,read:null,grid:true,job:0};
 const secG=new THREE.Group();scene.add(secG);
 const secCv=$('#secCv'),sctx=secCv.getContext('2d');
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -2032,7 +2060,7 @@ function secHelpers(K,E){
 }
 async function secBuild(fit){
   if(!cur||!SEC.B)return;const job=++SEC.job;const K=secBasis();if(!K)return;
-  const th=+$('#secThick').value,front=th/2,back=th/2+(+$('#secBeyond').value);
+  const th=+$('#secThick').value,beyond=+$('#secBeyond').value,front=th/2,back=th/2+beyond;
   // 1) 粗く描いて写っている高さの範囲を求める
   const mx=K.L*0.02,sx0=-mx,sx1=K.L+mx;const ur=K.u.dot(K.r);const xa=Math.min(0,K.L*ur)-mx,xb=Math.max(0,K.L*ur)+mx;
   const bb=bounds().b;let hy0=Infinity,hy1=-Infinity;for(let k=0;k<8;k++){const y=V3(k&1?bb.max.x:bb.min.x,k&2?bb.max.y:bb.min.y,k&4?bb.max.z:bb.min.z).sub(K.a).dot(K.v);hy0=Math.min(hy0,y);hy1=Math.max(hy1,y)}
@@ -2061,10 +2089,16 @@ async function secBuild(fit){
     if(job!==SEC.job){busy(false);return}
     const fw=Math.min(TF,W-tx),fh=Math.min(TF,H-ty),rw=fw*SS,rh=fh*SS;
     const ex0=E.x0+tx*res,ey1=E.y1-ty*res;
-    const px=orthoRender(K,ex0,ex0+fw*res,ey1-fh*res,ey1,rw,rh,front,back,ps*SS);
-    for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){let sa=0,sr=0,sg=0,sb=0;
-      for(let dy=0;dy<SS;dy++){const row=rh-1-(j*SS+dy);for(let dx=0;dx<SS;dx++){const q=(row*rw+i*SS+dx)*4,al=px[q+3];sa+=al;sr+=px[q]*al;sg+=px[q+1]*al;sb+=px[q+2]*al}}
-      const o=((ty+j)*W+tx+i)*4;if(sa){out[o]=sr/sa;out[o+1]=sg/sa;out[o+2]=sb/sa;out[o+3]=sa/(SS*SS)}}
+    // 切った面（厚さ分）と、その奥の見通しを別々に描いて重ねる（見通しは薄く）
+    const px=orthoRender(K,ex0,ex0+fw*res,ey1-fh*res,ey1,rw,rh,th/2,th/2,ps*SS);
+    const pb=beyond>0?orthoRender(K,ex0,ex0+fw*res,ey1-fh*res,ey1,rw,rh,-th/2,th/2+beyond,ps*SS):null;
+    const F=SEC.fade;
+    for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){let sa=0,sr=0,sg=0,sb=0,ba=0,br=0,bg=0,bb=0;
+      for(let dy=0;dy<SS;dy++){const row=rh-1-(j*SS+dy);for(let dx=0;dx<SS;dx++){const q=(row*rw+i*SS+dx)*4,al=px[q+3];sa+=al;sr+=px[q]*al;sg+=px[q+1]*al;sb+=px[q+2]*al;
+        if(pb){const a2=pb[q+3];ba+=a2;br+=pb[q]*a2;bg+=pb[q+1]*a2;bb+=pb[q+2]*a2}}}
+      const o=((ty+j)*W+tx+i)*4,A1=sa/(SS*SS*255),A2=ba/(SS*SS*255),Ao=A1+A2*(1-A1);if(Ao<=0)continue;
+      const mix=(sc,bc)=>{const c1=sa?sc/sa:0,c2=ba?(bc/ba)*(1-F)+255*F:0;return (c1*A1+c2*A2*(1-A1))/Ao};
+      out[o]=mix(sr,br);out[o+1]=mix(sg,bg);out[o+2]=mix(sb,bb);out[o+3]=Ao*255}
     done++;if(nT>1){busy(true,'断面オルソを作成中…',done/nT,`${W.toLocaleString()} × ${H.toLocaleString()} px`);await tick()}
   }
   busy(false);if(job!==SEC.job)return;
