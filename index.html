@@ -99,16 +99,16 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
       <h2>使い方</h2>
       <ul>
         <li><b>OBJ</b>：.obj と、あれば .mtl とテクスチャ画像（.jpg / .png）を<b>まとめて選択</b>して開きます。</li>
-        <li><b>点群</b>：.laz / .las を1つ選びます。読み込む点が多すぎるときは「最大点数」で間引きます。</li>
+        <li><b>点群</b>：.laz / .las を1つ選びます。ファイルは必要な部分だけ少しずつ読むので、数GBのファイルでも開けます。表示する点は「最大点数」まで均等に間引きます。</li>
         <li>1本指でドラッグ：全方向に回転（下からも見られます）　2本指：移動・拡大縮小</li>
         <li>向きが分からなくなったら「全体」「上」「正面」「側面」で戻せます。</li>
         <li>見やすい向きにして<b>「正面に設定」</b>を押すと、その向きが正面になり、側面・上・全体もそれに合わせて変わります。ファイルごとに保存され、次に開いたときも使われます。</li>
-        <li><b>断面</b>を押すと上から見た図になります。断面線の始点と終点をタップすると、<b>2点を結んだ線で鉛直に切った断面</b>のオルソ画像が下に出ます。鉛直は保存した正面の上方向で、正面側から見た向きになります（黄色の矢印が見る向き）。赤い始点・終点はドラッグで動かせます。解像度は「モデルと同じ」が初期値で、テクスチャの画素や点の間隔に合わせます。「手前」「奥」で写す範囲を決め、PNGまたは縮尺付きSVGで保存できます。</li>
+        <li><b>断面</b>を押すと上から見た図になります。断面線の始点と終点をタップすると、<b>2点を結んだ線で鉛直に切った断面</b>のオルソ画像が下に出ます。鉛直は保存した正面の上方向で、正面側から見た向きになります（黄色の矢印が見る向き）。「上から見る」で上から見た画面（正面側が下）に切り替え、赤い始点・終点のドラッグで向きと長さを、白い中央の点のドラッグで線全体を動かせます。解像度は「モデルと同じ」が初期値で、テクスチャの画素や点の間隔に合わせます。「手前」「奥」で写す範囲を決め、PNGまたは縮尺付きSVGで保存できます。</li>
         <li><b>計測</b>をオンにして2点をタップすると、斜距離・水平距離・比高と座標を表示します。</li>
         <li>色分けは RGB・標高・反射強度・分類から選べます（点群のみ）。</li>
         <li>ファイルは端末の中だけで処理され、どこにも送信しません。</li>
       </ul>
-      <p style="color:var(--mute);margin:0 0 12px">大きなLAZ（目安で数百MB以上）はiPadのメモリ上限で落ちることがあります。そのときは最大点数を下げてください。</p>
+      <p style="color:var(--mute);margin:0 0 12px">メモリを使うのは表示する点の分だけです。iPadで重いときは「最大点数」を下げてください（300万点で約80MB）。</p>
       <button id="helpClose" class="primary">閉じる</button>
     </div></div>
   </div>
@@ -116,7 +116,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
     <div class="sech">
       <div class="sect"><b>断面オルソ</b> <span id="secLen"></span></div>
       <div class="secc">
-                        <button id="secFlip" aria-pressed="false">裏から</button>
+                        <button id="secTop">上から見る</button><button id="secFlip" aria-pressed="false">裏から</button>
         <label class="lab">手前 <select id="secFront" aria-label="写す範囲（手前）"><option value="0.02">2cm</option><option value="0.05">5cm</option><option value="0.1" selected>10cm</option><option value="0.3">30cm</option><option value="1">1m</option><option value="1e6">全部</option></select></label>
         <label class="lab">奥 <select id="secBackD" aria-label="写す範囲（奥）"><option value="0.1">10cm</option><option value="0.5">50cm</option><option value="1" selected>1m</option><option value="3">3m</option><option value="1e6">全部</option></select></label>
         <button id="secBack" aria-label="手前へずらす">◀</button><span id="secOff" class="lab">ずらし 0.00</span><button id="secFwd" aria-label="奥へずらす">▶</button>
@@ -1468,17 +1468,23 @@ function frameAxes(){
   if(cur&&cur.front){const q=outer.quaternion;d=new THREE.Vector3(...cur.front.d).applyQuaternion(q).normalize();up=new THREE.Vector3(...cur.front.u).applyQuaternion(q).normalize()}
   const right=new THREE.Vector3().crossVectors(up,d).normalize();return{d,up,right}
 }
+const V3top=up=>{const t=Math.abs(up.x)<0.9?new THREE.Vector3(1,0,0):new THREE.Vector3(0,1,0);return t.addScaledVector(up,-t.dot(up))};
 function setView(kind){
   if(!cur)return;const {s}=bounds();const r=Math.max(s.radius,1e-3);const dist=r/Math.sin(camera.fov*Math.PI/360)*1.05;
   const c=s.center,{d,up,right}=frameAxes();let dir,cu;
-  if(kind==='top'){dir=up.clone();cu=d.clone().negate()}
+  if(kind==='top'){dir=up.clone();cu=d.clone().addScaledVector(up,-d.dot(up));if(cu.lengthSq()<1e-6)cu=V3top(up);cu.normalize().negate()} // 上から: 正面側が画面の下
   else if(kind==='front'){dir=d.clone();cu=up.clone()}
   else if(kind==='side'){dir=right.clone();cu=up.clone()}
   else{dir=right.clone().multiplyScalar(0.55).addScaledVector(d,0.75).addScaledVector(up,0.65);cu=up.clone()}
   dir.normalize();
+  // 画面の縦横に合わせて、箱の8隅がちょうど収まる距離を求める
+  const cuo=cu.clone().addScaledVector(dir,-cu.dot(dir));if(cuo.lengthSq()<1e-8)cuo.copy(V3top(dir));cuo.normalize();
+  const rx=new THREE.Vector3().crossVectors(cuo,dir).normalize(),b=bounds().b,tv=Math.tan(camera.fov*Math.PI/360),th=tv*camera.aspect;
+  let need=0;for(let k=0;k<8;k++){const q=new THREE.Vector3(k&1?b.max.x:b.min.x,k&2?b.max.y:b.min.y,k&4?b.max.z:b.min.z).sub(c);const z=q.dot(dir);need=Math.max(need,Math.abs(q.dot(rx))/th+z,Math.abs(q.dot(cuo))/tv+z)}
+  const D=Math.min(dist,need*1.08||dist);
   camera.near=r/1000;camera.far=r*100;camera.updateProjectionMatrix();
-  camera.up.copy(cu);
-  camera.position.copy(c).addScaledVector(dir,dist);controls.target.copy(c);camera.lookAt(c);controls.update();req();
+  camera.up.copy(cuo);
+  camera.position.copy(c).addScaledVector(dir,D);controls.target.copy(c);camera.lookAt(c);controls.update();req();
 }
 let toastT=0;
 function toast(msg,undo){const t=$('#toast');t.innerHTML='';const sp=document.createElement('span');sp.textContent=msg;t.appendChild(sp);
@@ -1556,12 +1562,11 @@ function lasHeader(buf){
 }
 const RGBOFF={2:20,3:28,5:28,7:30,8:30,10:30};
 // LAZ chunk table reader (LASzip arithmetic decoder + IntegerCompressor, decode only)
-function lazChunks(buf,offPts,vlrInfo){
-  const v=new DataView(buf),u8=new Uint8Array(buf);
-  const tpos=Number(v.getBigInt64(offPts,true));
-  if(tpos<=0||tpos+8>buf.byteLength)return null;
-  const nCh=v.getUint32(tpos+4,true);if(!nCh)return null;
-  let p=tpos+8;const byte=()=>u8[p++]|0;
+function lazChunks(tb,offPts,vlrInfo){ // tb = チャンク表の位置からファイル末尾まで
+  const v=new DataView(tb),u8=new Uint8Array(tb);
+  if(tb.byteLength<8)return null;
+  const nCh=v.getUint32(4,true);if(!nCh)return null;
+  let p=8;const byte=()=>u8[p++]|0;
   const MIN=0x01000000;
   let value=((byte()<<24)|(byte()<<16)|(byte()<<8)|byte())>>>0,length=0xFFFFFFFF;
   const renorm=()=>{do{value=((value<<8)|byte())>>>0;length=(length*256)>>>0}while(length<MIN)};
@@ -1626,13 +1631,14 @@ let lz,pp,C;
 onmessage=async e=>{const m=e.data;
  try{
  if(m.init){C=m;lz=await createLazPerf({wasmBinary:m.wasm});pp=lz._malloc(m.plen);postMessage({ready:1});return}
- const {bytes,first,count,step,id}=m;
- const o0=Math.ceil(first/step),o1=Math.floor((first+count-1)/step),n=Math.max(0,o1-o0+1);
+ const {bytes,first,count,step,id,fast,outBase}=m;
+ const take=fast?Math.min(count,Math.ceil(count/step)):count;
+ const o0=fast?outBase:Math.ceil(first/step),o1=fast?outBase+take-1:Math.floor((first+count-1)/step),n=Math.max(0,o1-o0+1);
  const pos=new Float32Array(n*3),inten=new Uint16Array(n),cls=new Uint8Array(n),rgb=C.ro!=null?new Uint16Array(n*3):null;
  const cp=lz._malloc(bytes.byteLength);lz.HEAPU8.set(new Uint8Array(bytes),cp);const D=new lz.ChunkDecoder();D.open(C.fmt,C.plen,cp);
  let dv=new DataView(lz.HEAPU8.buffer,pp,C.plen),j=0,rgbMax=0,iMax=0;
  const [sx,sy,sz]=C.sc,[ox,oy,oz]=C.of,[cx,cy,cz]=C.c,ro=C.ro,ext=C.ext;
- for(let i=0;i<count;i++){D.getPoint(pp);if((first+i)%step)continue;
+ for(let i=0;i<take;i++){D.getPoint(pp);if(!fast&&(first+i)%step)continue;
   if(dv.buffer!==lz.HEAPU8.buffer)dv=new DataView(lz.HEAPU8.buffer,pp,C.plen);
   pos[j*3]=dv.getInt32(0,true)*sx+ox-cx;pos[j*3+1]=dv.getInt32(4,true)*sy+oy-cy;pos[j*3+2]=dv.getInt32(8,true)*sz+oz-cz;
   const it=dv.getUint16(12,true);inten[j]=it;if(it>iMax)iMax=it;
@@ -1644,7 +1650,7 @@ onmessage=async e=>{const m=e.data;
  postMessage({id,out:o0,n:j,pos,inten,cls,rgb,rgbMax,iMax,done:count},tr);
  }catch(err){postMessage({error:String(err&&err.message||err),id:m.id})}
 };`;
-async function lazParallel(buf,h,ch,step,arr,cen,prog){
+async function lazParallel(file,h,ch,step,fast,arr,cen,prog){
   const hc=navigator.hardwareConcurrency||4;const W=Math.min(ch.length,6,Math.max(4,hc));
   const url=URL.createObjectURL(new Blob([document.getElementById('lzw').textContent+WORKER_MAIN],{type:'text/javascript'}));
   const wasm=Uint8Array.from(atob(LAZ_WASM_B64),c=>c.charCodeAt(0));
@@ -1655,7 +1661,9 @@ async function lazParallel(buf,h,ch,step,arr,cen,prog){
     await Promise.all(ws.map(w=>new Promise((res,rej)=>{const to=setTimeout(()=>rej(new Error('worker timeout')),10000);w.onmessage=e=>{clearTimeout(to);e.data.ready?res():rej(new Error(e.data.error))};w.onerror=e=>{clearTimeout(to);rej(e)};w.postMessage(Object.assign({wasm:wasm.slice()},cfg))})));
     let next=0,done=0;const N=ch.reduce((a,c)=>a+c.count,0);
     await new Promise((res,rej)=>{
-      const feed=w=>{if(next>=ch.length)return false;const c=ch[next];const bytes=buf.slice(c.start,c.start+c.size);w.postMessage({id:next,bytes,first:c.first,count:c.count,step},[bytes]);next++;return true};
+      let failed=false;
+      const feed=w=>{if(next>=ch.length||failed)return false;const c=ch[next],id=next;next++;
+        file.slice(c.start,c.start+c.size).arrayBuffer().then(bytes=>w.postMessage({id,bytes,first:c.first,count:c.count,step,fast,outBase:c.outBase},[bytes])).catch(e=>{failed=true;rej(e)});return true};
       let busyW=0;
       ws.forEach(w=>{w.onerror=e=>rej(e);w.onmessage=e=>{const r=e.data;if(r.error)return rej(new Error(r.error));
         arr.pos.set(r.pos,r.out*3);arr.inten.set(r.inten,r.out);arr.cls.set(r.cls,r.out);if(r.rgb&&arr.rgb16)arr.rgb16.set(r.rgb,r.out*3);
@@ -1671,59 +1679,74 @@ async function lazParallel(buf,h,ch,step,arr,cen,prog){
 
 async function loadLas(file){
   busy(true,'ファイルを読み込み中…',0,file.name);await tick();
-  const buf=await file.arrayBuffer();const h=lasHeader(buf);
+  // ファイル全体は読まない。ヘッダ→点の位置→必要な部分だけを順に読む
+  const head=await file.slice(0,Math.min(file.size,65536)).arrayBuffer();const h=lasHeader(head);
   const lazy=h.compressed||/\.laz$/i.test(file.name);
-  let lz=null,laszip=null,ptr=0,pp=0,N=h.count,plen=h.len;
-  let chunks=null;
-  if(lazy&&typeof Worker!=='undefined'){try{const vi=lazVlr(buf,h.hdr,h.nVlr);if(vi&&vi.compressor!==3)chunks=lazChunks(buf,h.offPts,vi)}catch(e){chunks=null}
-    if(chunks){const tot=h.count;chunks.forEach(c=>{c.count=Math.max(0,Math.min(c.count,tot-c.first))});chunks=chunks.filter(c=>c.count>0);if(chunks.reduce((a,c)=>a+c.count,0)!==tot)chunks=null}}
-  if(chunks){
-    const N=h.count,maxp=+$('#maxpts').value||Infinity,step=Math.max(1,Math.ceil(N/maxp)),n=Math.ceil(N/step);
-    const arr={pos:new Float32Array(n*3),z:new Float32Array(n),inten:new Uint16Array(n),cls:new Uint8Array(n),rgb16:RGBOFF[h.fmt]!=null?new Uint16Array(n*3):null};
-    const cen=[(h.min[0]+h.max[0])/2,(h.min[1]+h.max[1])/2,(h.min[2]+h.max[2])/2];
-    let st=null;let lastP=0;
-    try{busy(true,'LAZを並列で展開中…',0,file.name);st=await lazParallel(buf,h,chunks,step,arr,cen,(d,t)=>{const now=performance.now();if(now-lastP>100){lastP=now;busy(true,'LAZを並列で展開中…',d/t,`${d.toLocaleString()} / ${t.toLocaleString()} 点`)}})}
-    catch(e){console.warn('parallel failed, fallback',e);st=null}
-    if(st){return finishLas(file,h,true,N,step,st.j,arr,st.rgbMax,st.iMax,cen)}
-  }
-  if(lazy){busy(true,'LAZ展開の準備中…',0.02,file.name);await tick();lz=await lazperf();
-    ptr=lz._malloc(buf.byteLength);if(!ptr)throw new Error('メモリが足りません');lz.HEAPU8.set(new Uint8Array(buf),ptr);
-    laszip=new lz.LASZip();laszip.open(ptr,buf.byteLength);N=laszip.getCount();plen=laszip.getPointLength();pp=lz._malloc(plen)}
-  const maxp=+$('#maxpts').value||Infinity;const step=Math.max(1,Math.ceil(N/maxp));const n=Math.ceil(N/step);
-  const pos=new Float32Array(n*3),z=new Float32Array(n),inten=new Uint16Array(n),cls=new Uint8Array(n);
-  const ro=RGBOFF[h.fmt];const rgb16=ro!=null?new Uint16Array(n*3):null;const ext=h.fmt>=6;
-  const cx=(h.min[0]+h.max[0])/2,cy=(h.min[1]+h.max[1])/2,cz=(h.min[2]+h.max[2])/2;
-  const [sx,sy,sz]=h.sc,[ox,oy,oz]=h.of;
-  let j=0,rgbMax=0,iMax=0;const CH=200000;
-  const fv=lazy?null:new DataView(buf);
-  try{
-  for(let i=0;i<N;i+=CH){
-    const e=Math.min(N,i+CH);
-    let dv=lazy?new DataView(lz.HEAPU8.buffer,pp,plen):fv;
-    for(let k=i;k<e;k++){
-      let b;
-      if(lazy){laszip.getPoint(pp);b=0;if(dv.buffer!==lz.HEAPU8.buffer)dv=new DataView(lz.HEAPU8.buffer,pp,plen)}else b=h.offPts+k*plen;
-      if(k%step)continue;
-      const X=dv.getInt32(b,true)*sx+ox,Y=dv.getInt32(b+4,true)*sy+oy,Z=dv.getInt32(b+8,true)*sz+oz;
-      pos[j*3]=X-cx;pos[j*3+1]=Y-cy;pos[j*3+2]=Z-cz;z[j]=Z-cz;
-      const it=dv.getUint16(b+12,true);inten[j]=it;if(it>iMax)iMax=it;
-      cls[j]=ext?dv.getUint8(b+16):(dv.getUint8(b+15)&31);
-      if(rgb16){const r=dv.getUint16(b+ro,true),g=dv.getUint16(b+ro+2,true),bl=dv.getUint16(b+ro+4,true);rgb16[j*3]=r;rgb16[j*3+1]=g;rgb16[j*3+2]=bl;const m=r>g?(r>bl?r:bl):(g>bl?g:bl);if(m>rgbMax)rgbMax=m}
-      j++;
+  const hv=h.offPts+8<=head.byteLength?head:await file.slice(0,h.offPts+8).arrayBuffer();
+  const N=h.count,maxp=+$('#maxpts').value||Infinity,step=Math.max(1,Math.ceil(N/maxp));
+  const cen=[(h.min[0]+h.max[0])/2,(h.min[1]+h.max[1])/2,(h.min[2]+h.max[2])/2];
+  const mkArr=n=>({pos:new Float32Array(n*3),z:new Float32Array(n),inten:new Uint16Array(n),cls:new Uint8Array(n),rgb16:RGBOFF[h.fmt]!=null?new Uint16Array(n*3):null});
+  if(lazy){
+    let chunks=null;
+    if(typeof Worker!=='undefined'){try{const vi=lazVlr(hv,h.hdr,h.nVlr);const tpos=Number(new DataView(hv).getBigInt64(h.offPts,true));
+        if(vi&&vi.compressor!==3&&tpos>h.offPts&&tpos<file.size){const tb=await file.slice(tpos).arrayBuffer();chunks=lazChunks(tb,h.offPts,vi)}}catch(e){chunks=null}
+      if(chunks){chunks.forEach(c=>{c.count=Math.max(0,Math.min(c.count,N-c.first))});chunks=chunks.filter(c=>c.count>0);if(chunks.reduce((a,c)=>a+c.count,0)!==N||chunks.some(c=>c.start+c.size>file.size))chunks=null}}
+    if(chunks){
+      const fast=false;
+      let n;if(fast){let o=0;chunks.forEach(c=>{c.outBase=o;o+=Math.min(c.count,Math.ceil(c.count/step))});n=o}else n=Math.ceil(N/step);
+      const arr=mkArr(n);let st=null,lastP=0;const lab=fast?'LAZを読み込み中（高速間引き）…':'LAZを並列で展開中…';
+      try{busy(true,lab,0,file.name);st=await lazParallel(file,h,chunks,step,fast,arr,cen,(d,t)=>{const now=performance.now();if(now-lastP>100){lastP=now;busy(true,lab,d/t,`${d.toLocaleString()} / ${t.toLocaleString()} 点`)}})}
+      catch(e){console.warn('parallel failed, fallback',e);st=null}
+      if(st)return finishLas(file,h,true,N,step,st.j,arr,st.rgbMax,st.iMax,cen,fast);
     }
-    busy(true,lazy?'LAZを展開中…':'点を読み込み中…',e/N,`${e.toLocaleString()} / ${N.toLocaleString()} 点`);await tick();
+    return lazWhole(file,h,cen);
   }
-  }finally{if(lazy){laszip.delete();lz._free(pp);lz._free(ptr)}}
-  return finishLas(file,h,lazy,N,step,j,{pos,z,inten,cls,rgb16},rgbMax,iMax,[cx,cy,cz]);
+  // LAS（非圧縮）: 少しずつ読む
+  const plen=h.len,n=Math.ceil(N/step),A=mkArr(n);const ro=RGBOFF[h.fmt],ext=h.fmt>=6;const [sx,sy,sz]=h.sc,[ox,oy,oz]=h.of;const [cx,cy,cz]=cen;
+  let j=0,rgbMax=0,iMax=0;const BLK=262144;
+  for(let i=0;i<N;i+=BLK){
+    const e=Math.min(N,i+BLK);const buf=await file.slice(h.offPts+i*plen,h.offPts+e*plen).arrayBuffer();const dv=new DataView(buf);
+    for(let k=Math.ceil(i/step)*step;k<e;k+=step){const b=(k-i)*plen;if(b+plen>buf.byteLength)break;
+      const X=dv.getInt32(b,true)*sx+ox,Y=dv.getInt32(b+4,true)*sy+oy,Z=dv.getInt32(b+8,true)*sz+oz;
+      A.pos[j*3]=X-cx;A.pos[j*3+1]=Y-cy;A.pos[j*3+2]=Z-cz;A.z[j]=Z-cz;
+      const it=dv.getUint16(b+12,true);A.inten[j]=it;if(it>iMax)iMax=it;
+      A.cls[j]=ext?dv.getUint8(b+16):(dv.getUint8(b+15)&31);
+      if(A.rgb16){const r=dv.getUint16(b+ro,true),g=dv.getUint16(b+ro+2,true),bl=dv.getUint16(b+ro+4,true);A.rgb16[j*3]=r;A.rgb16[j*3+1]=g;A.rgb16[j*3+2]=bl;const m=r>g?(r>bl?r:bl):(g>bl?g:bl);if(m>rgbMax)rgbMax=m}
+      j++}
+    busy(true,'点を読み込み中…',e/N,`${e.toLocaleString()} / ${N.toLocaleString()} 点`);await tick();
+  }
+  return finishLas(file,h,false,N,step,j,A,rgbMax,iMax,cen,false);
 }
-async function finishLas(file,h,lazy,N,step,j,A,rgbMax,iMax,cen){
+// チャンク表のない古いLAZ: ファイル全体をメモリに読むしかない
+async function lazWhole(file,h,cen){
+  if(file.size>600*1048576)throw new Error(`このLAZは内部のブロック表がない形式で、全体（${(file.size/1048576).toFixed(0)}MB）を一度に読む必要があり、iPadでは開けません。LAStools や CloudCompare で保存し直すと開けるようになります。`);
+  busy(true,'LAZ展開の準備中…',0.02,file.name);await tick();
+  const buf=await file.arrayBuffer();const lz=await lazperf();
+  const ptr=lz._malloc(buf.byteLength);if(!ptr)throw new Error('メモリが足りません');lz.HEAPU8.set(new Uint8Array(buf),ptr);
+  const laszip=new lz.LASZip();laszip.open(ptr,buf.byteLength);const N=laszip.getCount(),plen=laszip.getPointLength(),pp=lz._malloc(plen);
+  const maxp=+$('#maxpts').value||Infinity;const step=Math.max(1,Math.ceil(N/maxp));const n=Math.ceil(N/step);
+  const A={pos:new Float32Array(n*3),z:new Float32Array(n),inten:new Uint16Array(n),cls:new Uint8Array(n),rgb16:RGBOFF[h.fmt]!=null?new Uint16Array(n*3):null};
+  const ro=RGBOFF[h.fmt],ext=h.fmt>=6;const [sx,sy,sz]=h.sc,[ox,oy,oz]=h.of;const [cx,cy,cz]=cen;
+  let j=0,rgbMax=0,iMax=0;const CH=200000;
+  try{for(let i=0;i<N;i+=CH){const e=Math.min(N,i+CH);let dv=new DataView(lz.HEAPU8.buffer,pp,plen);
+    for(let k=i;k<e;k++){laszip.getPoint(pp);if(dv.buffer!==lz.HEAPU8.buffer)dv=new DataView(lz.HEAPU8.buffer,pp,plen);if(k%step)continue;
+      const X=dv.getInt32(0,true)*sx+ox,Y=dv.getInt32(4,true)*sy+oy,Z=dv.getInt32(8,true)*sz+oz;
+      A.pos[j*3]=X-cx;A.pos[j*3+1]=Y-cy;A.pos[j*3+2]=Z-cz;A.z[j]=Z-cz;const it=dv.getUint16(12,true);A.inten[j]=it;if(it>iMax)iMax=it;
+      A.cls[j]=ext?dv.getUint8(16):(dv.getUint8(15)&31);
+      if(A.rgb16){const r=dv.getUint16(ro,true),g=dv.getUint16(ro+2,true),bl=dv.getUint16(ro+4,true);A.rgb16[j*3]=r;A.rgb16[j*3+1]=g;A.rgb16[j*3+2]=bl;const m=r>g?(r>bl?r:bl):(g>bl?g:bl);if(m>rgbMax)rgbMax=m}
+      j++}
+    busy(true,'LAZを展開中…',e/N,`${e.toLocaleString()} / ${N.toLocaleString()} 点`);await tick()}}
+  finally{laszip.delete();lz._free(pp);lz._free(ptr)}
+  return finishLas(file,h,true,N,step,j,A,rgbMax,iMax,cen,false);
+}
+async function finishLas(file,h,lazy,N,step,j,A,rgbMax,iMax,cen,fast){
   const {pos,z,inten,cls,rgb16}=A;const n=j;const [cx,cy,cz]=cen;
   let rgb=null;
   if(rgb16&&rgbMax>0){rgb=new Uint8Array(n*3);const div=rgbMax>255?257:1;for(let k=0;k<n*3;k++)rgb[k]=Math.min(255,rgb16[k]/div)}
   let hasCls=false;for(let k=0;k<n;k+=97)if(cls[k]>1){hasCls=true;break}
   busy(true,'表示を準備中…',1);await tick();
   buildPoints({n:j,pos,z,inten:iMax>0?inten:null,cls:hasCls?cls:null,rgb,offset:new THREE.Vector3(cx,cy,cz),
-    meta:{種類:(lazy?'LAZ':'LAS')+` ${h.vMaj}.${h.vMin}`,点フォーマット:h.fmt,総点数:N.toLocaleString(),表示点数:j.toLocaleString()+(step>1?`（1/${step}に間引き）`:''),
+    meta:{種類:(lazy?'LAZ':'LAS')+` ${h.vMaj}.${h.vMin}`,点フォーマット:h.fmt,総点数:N.toLocaleString(),表示点数:j.toLocaleString()+(step>1?`（1/${step}に間引き${fast?'・高速':''}）`:''),
       'X 範囲':`${fmt(h.min[0])} 〜 ${fmt(h.max[0])}`,'Y 範囲':`${fmt(h.min[1])} 〜 ${fmt(h.max[1])}`,'Z 範囲':`${fmt(h.min[2])} 〜 ${fmt(h.max[2])}`,
       大きさ:`${fmt(h.max[0]-h.min[0],2)} × ${fmt(h.max[1]-h.min[1],2)} × ${fmt(h.max[2]-h.min[2],2)}`,色情報:rgb?'あり':'なし'}});
   busy(false);
@@ -1911,7 +1934,7 @@ function secTap(x,y){
   if(!SEC.A){SEC.A=p.clone();secMarker(p,true);secHint('<h2>断面の位置</h2><p><b style="color:var(--ice)">終点</b>をタップしてください</p>');req();return}
   const q=toLevel(p,SEC.A,up);if(q.distanceTo(SEC.A)<1e-6)return;
   SEC.B=q;SEC.off=0;SEC.flip=false;$('#secFlip').setAttribute('aria-pressed',false);
-  SEC.mode=2;secHint('');$('#sec').hidden=false;secBuild(true);
+  SEC.mode=2;secHint('');$('#sec').hidden=false;secBuild(true);requestAnimationFrame(()=>{resize();setView('top')});
 }
 // 鉛直断面の座標系: v=鉛直（保存した正面の上）, u=A→B（鉛直成分を除く）, n=正面側を向く法線, r=画像の右
 function secBasis(){
@@ -1987,7 +2010,8 @@ function secHelpers(K,E){
   // 見る向きの矢印（正面側から断面へ）
   const mid=a.clone().lerp(b,0.5),len=Math.min(K.L*0.3,s.radius*0.3)+1e-3;
   const ar=new THREE.ArrowHelper(K.n.clone().negate(),mid.clone().addScaledVector(K.n,len*1.1),len,0xffd24a,len*0.35,len*0.25);ar.traverse(o=>{if(o.material){o.material.depthTest=false;o.renderOrder=11}});secG.add(ar);
-  secMarker(a,true);secMarker(b,true);SEC.h={a,b};req();
+  secMarker(a,true);secMarker(b,true);const m=a.clone().lerp(b,0.5);{const {s}=bounds();const mm=new THREE.Mesh(new THREE.SphereGeometry(s.radius*0.011,16,12),new THREE.MeshBasicMaterial({color:0xffffff,depthTest:false}));mm.renderOrder=10;mm.position.copy(m);secG.add(mm)}
+  SEC.h={a,b,m};req();
 }
 async function secBuild(fit){
   if(!cur||!SEC.B)return;const job=++SEC.job;const K=secBasis();if(!K)return;
@@ -2042,15 +2066,16 @@ $('#secFlip').onclick=e=>{SEC.flip=!SEC.flip;e.currentTarget.setAttribute('aria-
 $('#secFwd').onclick=()=>{SEC.off+=0.05;secLater()};$('#secBack').onclick=()=>{SEC.off-=0.05;secLater()};
 $('#secGrid').onclick=e=>{SEC.grid=!SEC.grid;e.currentTarget.setAttribute('aria-pressed',SEC.grid);secDraw()};
 $('#secClose').onclick=secExit;
+$('#secTop').onclick=()=>setView('top');
 // 3Dの始点・終点をドラッグして位置を調整
 let hdrag=null;
 function nearHandle(x,y){if(SEC.mode!==2||!SEC.h)return null;const r=cv.getBoundingClientRect();let best=null,bd=30;
-  for(const k of ['a','b']){const v=SEC.h[k].clone().project(camera);const sx=r.left+(v.x+1)/2*r.width,sy=r.top+(1-v.y)/2*r.height;const d=Math.hypot(sx-x,sy-y);if(d<bd){bd=d;best=k}}return best}
+  for(const k of ['a','b','m']){const v=SEC.h[k].clone().project(camera);const sx=r.left+(v.x+1)/2*r.width,sy=r.top+(1-v.y)/2*r.height;const d=Math.hypot(sx-x,sy-y);if(d<bd){bd=d;best=k}}return best}
 stage.addEventListener('pointerdown',e=>{if(e.target!==cv)return;const k=nearHandle(e.clientX,e.clientY);if(!k)return;
-  e.stopPropagation();controls.enabled=false;hdrag={k,id:e.pointerId,h:SEC.h[k].clone()};},true);
+  e.stopPropagation();controls.enabled=false;hdrag={k,id:e.pointerId,h:SEC.h[k].clone(),A0:SEC.A.clone(),B0:SEC.B.clone(),p0:null};},true);
 window.addEventListener('pointermove',e=>{if(!hdrag||e.pointerId!==hdrag.id)return;const up=secUp();const p=rayAt(e.clientX,e.clientY).intersectPlane(new THREE.Plane(up,-up.dot(hdrag.h)),V3());if(!p)return;
-  const K=secBasis();const q=toLevel(p.clone().addScaledVector(K.n,SEC.off),hdrag.k==='a'?SEC.B:SEC.A,up);
-  if(hdrag.k==='a')SEC.A=q;else SEC.B=q;const K2=secBasis();if(K2)secHelpers(K2,null)});
+  if(hdrag.k==='m'){if(!hdrag.p0)hdrag.p0=p.clone();const dl=p.clone().sub(hdrag.p0);SEC.A=hdrag.A0.clone().add(dl);SEC.B=hdrag.B0.clone().add(dl)}
+  else{const K=secBasis();const q=toLevel(p.clone().addScaledVector(K.n,SEC.off),hdrag.k==='a'?SEC.B:SEC.A,up);if(hdrag.k==='a')SEC.A=q;else SEC.B=q}const K2=secBasis();if(K2)secHelpers(K2,null)});
 const hEnd=e=>{if(!hdrag||e.pointerId!==hdrag.id)return;hdrag=null;controls.enabled=true;secBuild(true)};
 window.addEventListener('pointerup',hEnd);window.addEventListener('pointercancel',hEnd);
 
