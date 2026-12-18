@@ -54,16 +54,21 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
 #busy .fill{height:100%;width:0;background:var(--pink);transition:width .15s}
 #toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;gap:10px;align-items:center;background:var(--ice);color:var(--ink);border-radius:12px;padding:6px 6px 6px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.3);z-index:5}
 #toast button{background:var(--ink);color:var(--ice);border-color:var(--ink);min-height:36px}
-#guide{position:absolute;inset:0;pointer-events:none;background:
-  linear-gradient(to bottom,transparent calc(50% - 1px),rgba(255,46,126,.9) calc(50% - 1px),rgba(255,46,126,.9) 50%,transparent 50%),
-  linear-gradient(to right,transparent calc(50% - 1px),rgba(255,46,126,.9) calc(50% - 1px),rgba(255,46,126,.9) 50%,transparent 50%),
-  repeating-linear-gradient(to bottom,transparent 0 calc(12.5% - 1px),rgba(223,241,247,.28) calc(12.5% - 1px) 12.5%),
-  repeating-linear-gradient(to right,transparent 0 calc(12.5% - 1px),rgba(223,241,247,.28) calc(12.5% - 1px) 12.5%)}
-#frontAdj{left:50%;bottom:12px;transform:translateX(-50%);width:min(560px,calc(100% - 24px));z-index:4}
-#frontAdj h2{font:500 15px/1.2 "Space Grotesk",Inter,sans-serif;margin:0 0 6px}
-#frontAdj p{margin:0 0 8px;color:var(--mute)}
-.adjrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
-.adjrow button{min-height:40px;padding:0 10px}
+#fm{position:absolute;inset:0;z-index:3}
+.fmv{position:absolute;width:50%;height:50%;touch-action:none;outline:1px solid rgba(223,241,247,.35);cursor:grab;background:
+  linear-gradient(to bottom,transparent calc(50% - .5px),rgba(255,46,126,.85) calc(50% - .5px),rgba(255,46,126,.85) calc(50% + .5px),transparent calc(50% + .5px)),
+  linear-gradient(to right,transparent calc(50% - .5px),rgba(255,46,126,.85) calc(50% - .5px),rgba(255,46,126,.85) calc(50% + .5px),transparent calc(50% + .5px)),
+  repeating-linear-gradient(to bottom,transparent 0 calc(10% - 1px),rgba(223,241,247,.22) calc(10% - 1px) 10%),
+  repeating-linear-gradient(to right,transparent 0 calc(10% - 1px),rgba(223,241,247,.22) calc(10% - 1px) 10%)}
+.fmv span{position:absolute;left:8px;top:6px;font:600 13px Inter,sans-serif;background:rgba(6,34,46,.8);padding:3px 8px;border-radius:6px;pointer-events:none}
+.fmc{position:absolute;left:50%;top:0;width:50%;height:50%;overflow:auto;padding:10px 12px;background:var(--ink);border-left:1px solid var(--ink3);border-bottom:1px solid var(--ink3)}
+.fmc h2{font:700 17px/1.1 "Space Grotesk",Inter,sans-serif;margin:0 0 4px}
+.fmc p{margin:0 0 6px;color:var(--mute);font-size:12px}
+.fmrow{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.fmrow button{min-height:36px;padding:0 8px;font-size:13px}
+.fml{width:6.2em;font-size:13px;line-height:1.1}.fml small{display:block;color:var(--mute);font-size:11px}
+.fmrow b{width:4.2em;text-align:right;font-variant-numeric:tabular-nums;font-size:14px;color:var(--pink)}
+.fmnote{margin-top:6px!important}
 #sample{position:absolute;right:max(12px,var(--safe-r));bottom:12px;font-size:12px;color:var(--mute);background:rgba(6,34,46,.7);padding:6px 10px;border-radius:8px}
 #help{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,18,25,.7);padding:16px}
 #help .card{position:relative;max-width:520px;font-size:14px;line-height:1.6;max-height:100%;overflow:auto}
@@ -102,13 +107,20 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
     <div id="info" class="card" hidden></div>
     <div id="meas" class="card" hidden></div>
     <div id="sample">サンプル：自動生成した土坑と溝の点群</div>
-    <div id="guide" hidden></div>
-    <div id="frontAdj" class="card" hidden>
-      <h2>正面の調整</h2>
-      <p>モデルを回して正面の向きにし、補助線を見ながら傾き（ねじれ）を直してから保存してください。</p>
-      <div class="adjrow"><span class="lab">傾き</span><button data-roll="-5">⟲5°</button><button data-roll="-1">⟲1°</button><button data-roll="-0.2">⟲0.2°</button><button data-roll="0.2">⟳0.2°</button><button data-roll="1">⟳1°</button><button data-roll="5">⟳5°</button></div>
-      <div class="adjrow"><button id="levelZ">水平に戻す（Zを上に）</button><button id="levelFront">保存済みの正面の上に合わせる</button></div>
-      <div class="adjrow"><button id="frontSave" class="primary">この向きを正面に保存</button><button id="frontCancel">やめる</button></div>
+    <div id="fm" hidden>
+      <div class="fmv" style="left:0;top:0"><span>上（下側が正面）</span></div>
+      <div class="fmv" style="left:0;top:50%"><span>正面</span></div>
+      <div class="fmv" style="left:50%;top:50%"><span>右側面</span></div>
+      <div class="fmc">
+        <h2>正面設定</h2>
+        <p>3つの図を見ながら向きを決めます。図の上をドラッグすると、その図の中で回せます（2本指で移動・拡大）。</p>
+        <div class="fmrow"><span class="fml">向き<small>上の図</small></span><b id="fmYaw"></b><button data-fm="yaw:-10">⟲10</button><button data-fm="yaw:-1">⟲1</button><button data-fm="yaw:-0.1">⟲.1</button><button data-fm="yaw:0.1">⟳.1</button><button data-fm="yaw:1">⟳1</button><button data-fm="yaw:10">⟳10</button></div>
+        <div class="fmrow"><span class="fml">左右傾き<small>正面の図</small></span><b id="fmRoll"></b><button data-fm="roll:-5">⟲5</button><button data-fm="roll:-1">⟲1</button><button data-fm="roll:-0.1">⟲.1</button><button data-fm="roll:0.1">⟳.1</button><button data-fm="roll:1">⟳1</button><button data-fm="roll:5">⟳5</button></div>
+        <div class="fmrow"><span class="fml">前後傾き<small>右側面の図</small></span><b id="fmPitch"></b><button data-fm="pitch:-5">⟲5</button><button data-fm="pitch:-1">⟲1</button><button data-fm="pitch:-0.1">⟲.1</button><button data-fm="pitch:0.1">⟳.1</button><button data-fm="pitch:1">⟳1</button><button data-fm="pitch:5">⟳5</button></div>
+        <div class="fmrow"><button id="fmLevel">傾きをなくす（Zを上に）</button><button id="fmFromView">今の3D視点から</button><button id="fmFit">全体表示</button></div>
+        <div class="fmrow"><button id="fmSave" class="primary">この向きを正面に保存</button><button id="fmCancel">やめる</button></div>
+        <p class="fmnote">角度は向き＝データの北（+Y）から、傾き＝データのZ軸からの値です。</p>
+      </div>
     </div>
     <div id="toast" hidden></div>
     <div id="drop"></div>
@@ -120,7 +132,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
         <li><b>点群</b>：.laz / .las を1つ選びます。ファイルは必要な部分だけ少しずつ読むので、数GBのファイルでも開けます。表示する点は「最大点数」まで均等に間引きます。</li>
         <li>1本指でドラッグ：全方向に回転（下からも見られます）　2本指：移動・拡大縮小</li>
         <li>向きが分からなくなったら「全体」「上」「正面」「側面」で戻せます。</li>
-        <li><b>「正面に設定」</b>を押すと調整パネルと補助線が出ます。モデルを回して正面の向きにし、回しているうちに付いた傾き（ねじれ）は「傾き」のボタンや「水平に戻す」で直してから「この向きを正面に保存」を押します。側面・上・全体も正面に合わせて変わり、ファイルごとに保存されます。</li>
+        <li><b>「正面設定」</b>を押すと、上・正面・右側面の3つの図を並べた画面になります。図の上をドラッグするとその図の中で回り、ボタンで「向き」「左右傾き」「前後傾き」を細かく直せます。決まったら「この向きを正面に保存」。側面・上・全体・断面もこの正面に合わせて変わり、ファイルごとに保存されます。</li>
         <li><b>断面</b>を押すと上から見た図になります。断面線の始点と終点をタップすると、2点を結んだ線で鉛直（保存した正面の上方向）に切り、<b>切った面の「厚さ」分だけ</b>を正面側から見たオルソ画像にします。メッシュは切り口が細くなるため、交線を「断面線」として重ねて描きます。切った面は「断面の色」（初期値は赤）で塗り、その奥は「見通し」として元の色のまま描きます（初期値は全部。「なし」も選べます）。「上から見る」で平面図に切り替え、赤い始点・終点と白い中央の点をドラッグして位置を調整できます。解像度は「モデルと同じ」が初期値です。PNGまたは縮尺付きSVG（断面線は線データ）で保存できます。</li>
         <li><b>計測</b>をオンにして2点をタップすると、斜距離・水平距離・比高と座標を表示します。</li>
         <li>色分けは RGB・標高・反射強度・分類から選べます（点群のみ）。</li>
@@ -151,7 +163,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
   </div>
   <div id="bar">
     <div class="grp"><span class="lab">視点</span>
-      <button data-view="fit">全体</button><button data-view="top">上</button><button data-view="front">正面</button><button data-view="side">側面</button><button id="setFront">正面に設定</button>
+      <button data-view="fit">全体</button><button data-view="top">上</button><button data-view="front">正面</button><button data-view="side">側面</button><button id="setFront" aria-pressed="false">正面設定</button>
     </div>
     <div class="grp" id="gColor"><span class="lab">色</span>
       <button data-col="rgb">RGB</button><button data-col="z">標高</button><button data-col="i">強度</button><button data-col="c">分類</button>
@@ -1455,7 +1467,7 @@ controls.rotateSpeed=2.2;controls.zoomSpeed=1.2;controls.panSpeed=0.8;
 controls.staticMoving=true;controls.keys=[];
 let needs=true;const req=()=>{needs=true};
 controls.addEventListener('change',req);
-function loop(){requestAnimationFrame(loop);controls.update();if(needs){needs=false;renderer.render(scene,camera)}}
+function loop(){requestAnimationFrame(loop);if(!FM.on)controls.update();if(needs){needs=false;if(FM.on)fmRender();else renderer.render(scene,camera)}}
 function resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/Math.max(h,1);camera.updateProjectionMatrix();controls.handleResize();req()}
 new ResizeObserver(resize).observe(stage);
 
@@ -1470,7 +1482,7 @@ function busy(on,txt,p,sub){const b=$('#busy');b.hidden=!on;if(!on)return;if(txt
 const tick=()=>new Promise(r=>setTimeout(r,0));
 
 function clearScene(){
-  secExit();clearMeasure();
+  if(FM.on)fmClose();secExit();clearMeasure();
   if(cur){cur.obj.traverse(o=>{if(o.geometry)o.geometry.dispose();const ms=o.material?[].concat(o.material):[];ms.forEach(m=>{if(m.map)m.map.dispose();m.dispose()});if(o.userData.alt)[].concat(o.userData.alt).forEach(m=>m.dispose())});outer.remove(cur.obj)}
   outer.rotation.set(0,0,0);cur=null;
 }
@@ -1517,16 +1529,6 @@ function saveFront(){
   const ok=storeFront(cur.front);
   toast(ok?'今の向きを「正面」にして保存しました。次にこのファイルを開いたときも使います。':'今の向きを「正面」にしました（この画面では保存できないため、閉じると元に戻ります）。',()=>{cur.front=prev;storeFront(prev)});
 }
-// 正面の調整: 画面の傾き（視線まわりの回転）を直してから保存する
-function rollView(deg){const d=camera.position.clone().sub(controls.target).normalize();camera.up.applyAxisAngle(d,deg*Math.PI/180);camera.lookAt(controls.target);controls.update();req()}
-function levelTo(up){const d=camera.position.clone().sub(controls.target).normalize();const u=up.clone().addScaledVector(d,-up.dot(d));if(u.lengthSq()<1e-6){toast('真上・真下から見ているため水平に合わせられません。少し横から見てください。');return}camera.up.copy(u.normalize());camera.lookAt(controls.target);controls.update();req()}
-const frontAdjOpen=on=>{$('#frontAdj').hidden=!on;$('#guide').hidden=!on;$('#setFront').setAttribute('aria-pressed',on)};
-$('#setFront').onclick=()=>{if(!cur)return;frontAdjOpen($('#frontAdj').hidden)};
-document.querySelectorAll('[data-roll]').forEach(b=>b.onclick=()=>rollView(+b.dataset.roll));
-$('#levelZ').onclick=()=>levelTo(new THREE.Vector3(0,0,1));
-$('#levelFront').onclick=()=>{if(!cur||!cur.front){toast('まだ正面が保存されていません。');return}levelTo(frameAxes().up)};
-$('#frontSave').onclick=()=>{saveFront();frontAdjOpen(false)};
-$('#frontCancel').onclick=()=>frontAdjOpen(false);
 document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 
 // ---------- points ----------
@@ -2207,6 +2209,72 @@ $('#secSvg').onclick=()=>{const O=SEC.O;if(!O)return;const S=+$('#secScale').val
   if(O.cut&&O.cut.length){o.push(`<g id="断面線" stroke="${secLine()}" stroke-width="0.35" stroke-linecap="round" fill="none">`);const C=O.cut;for(let i=0;i<C.length;i+=4)o.push(`<line x1="${X(C[i])}" y1="${Y(C[i+1])}" x2="${X(C[i+2])}" y2="${Y(C[i+3])}"/>`);o.push('</g>')}
   o.push('</svg>');
   save(new Blob([o.join('\n')],{type:'image/svg+xml'}),`${baseName()}_S${S}.svg`)};
+
+// ---------- 正面設定モード（上・正面・右側面を同時に見ながら向きを決める） ----------
+const FM={on:false,F:null,U:null,R:null,c:null,zoom:1,cams:null};
+const fmCells=()=>{const w=stage.clientWidth,h=stage.clientHeight,w2=Math.floor(w/2),h2=Math.floor(h/2);
+  // 第三角法: 左上=上, 左下=正面, 右下=右側面, 右上=操作
+  return{top:{x:0,y:0,w:w2,h:h2},front:{x:0,y:h2,w:w2,h:h-h2},side:{x:w2,y:h2,w:w-w2,h:h-h2}}};
+function fmOrtho(F,U,R){FM.F=F.normalize();FM.U=U.addScaledVector(FM.F,-U.dot(FM.F)).normalize();FM.R=new THREE.Vector3().crossVectors(FM.U,FM.F).normalize()}
+function fmViews(){ // 各図のカメラ: 見る向き(カメラ側), 画面の上
+  return{front:{d:FM.F,u:FM.U,axis:FM.F},top:{d:FM.U,u:FM.F.clone().negate(),axis:FM.U},side:{d:FM.R,u:FM.U,axis:FM.R}}}
+function fmRender(){
+  const C=fmCells(),V=fmViews(),{s}=bounds(),r=Math.max(s.radius,1e-3)*1.08/FM.zoom,H=stage.clientHeight;
+  renderer.setScissorTest(true);
+  const vis=[secG.visible,mg.visible];secG.visible=mg.visible=false;
+  for(const k of ['top','front','side']){const c=C[k],v=V[k],asp=c.w/Math.max(c.h,1);
+    const oc=new THREE.OrthographicCamera(-r*asp,r*asp,r,-r,r*0.01,r*20);
+    oc.position.copy(FM.c).addScaledVector(v.d,r*6);oc.up.copy(v.u);oc.lookAt(FM.c);oc.updateMatrixWorld();
+    const y=H-c.y-c.h;renderer.setViewport(c.x,y,c.w,c.h);renderer.setScissor(c.x,y,c.w,c.h);renderer.render(scene,oc)}
+  secG.visible=vis[0];mg.visible=vis[1];
+  renderer.setScissorTest(false);renderer.setViewport(0,0,stage.clientWidth,stage.clientHeight);
+  fmInfo();
+}
+const deg=r=>r*180/Math.PI;
+function fmInfo(){const Z=new THREE.Vector3(0,0,1);
+  $('#fmYaw').textContent=`${(((deg(Math.atan2(FM.F.x,-FM.F.y))%360)+360)%360).toFixed(1)}°`;
+  $('#fmRoll').textContent=`${deg(Math.asin(Math.max(-1,Math.min(1,FM.R.dot(Z))))).toFixed(1)}°`;
+  $('#fmPitch').textContent=`${deg(Math.asin(Math.max(-1,Math.min(1,FM.F.dot(Z))))).toFixed(1)}°`}
+// 図の軸（カメラ側を向く軸）まわりに回す。正の角度で、その図のモデルが時計回りに回る
+function fmRot(axis,degs){const q=new THREE.Quaternion().setFromAxisAngle(axis.clone(),degs*Math.PI/180);const F=FM.F.clone().applyQuaternion(q),U=FM.U.clone().applyQuaternion(q);fmOrtho(F,U);req()}
+function fmOpen(){
+  if(!cur)return;if(SEC.mode)secExit();if(measOn){measOn=false;$('#measBtn').setAttribute('aria-pressed',false);clearMeasure()}
+  if(cur.front){const A=frameAxes();fmOrtho(A.d.clone(),A.up.clone())}
+  else{camera.updateMatrixWorld();fmOrtho(camera.position.clone().sub(controls.target),new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1))}
+  FM.c=bounds().s.center.clone();FM.zoom=1;FM.on=true;controls.enabled=false;$('#fm').hidden=false;$('#setFront').setAttribute('aria-pressed',true);req();
+}
+function fmClose(){FM.on=false;controls.enabled=true;$('#fm').hidden=true;$('#setFront').setAttribute('aria-pressed',false);req()}
+$('#setFront').onclick=()=>FM.on?fmClose():fmOpen();
+document.querySelectorAll('[data-fm]').forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.fm.split(':');fmRot(k==='yaw'?FM.U:k==='roll'?FM.F:FM.R,+v)});
+$('#fmLevel').onclick=()=>{const Z=new THREE.Vector3(0,0,1);let F=FM.F.clone().addScaledVector(Z,-FM.F.z);if(F.lengthSq()<1e-6)F=FM.U.clone().addScaledVector(Z,-FM.U.z).negate();fmOrtho(F,Z.clone());req()};
+$('#fmFromView').onclick=()=>{camera.updateMatrixWorld();fmOrtho(camera.position.clone().sub(controls.target),new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1));req()};
+$('#fmFit').onclick=()=>{FM.zoom=1;FM.c=bounds().s.center.clone();req()};
+$('#fmSave').onclick=()=>{
+  const qi=outer.quaternion.clone().invert();const prev=cur.front;
+  cur.front={d:FM.F.clone().applyQuaternion(qi).toArray(),u:FM.U.clone().applyQuaternion(qi).toArray()};
+  const ok=storeFront(cur.front);fmClose();setView('front');
+  toast(ok?'正面を保存しました。次にこのファイルを開いたときも使います。':'正面を設定しました（この画面では保存できないため、閉じると元に戻ります）。',()=>{cur.front=prev;storeFront(prev);setView('front')});
+};
+$('#fmCancel').onclick=fmClose;
+// 図の上でのドラッグ: 1本指（左ボタン）は図の中心まわりに回す、2本指・右ボタンは移動、ピンチ・ホイールで拡大
+const fmP=new Map();let fmG=null;
+function fmCellAt(x,y){const r=stage.getBoundingClientRect(),C=fmCells();x-=r.left;y-=r.top;for(const k in C){const c=C[k];if(x>=c.x&&x<c.x+c.w&&y>=c.y&&y<c.y+c.h)return{k,c,cx:r.left+c.x+c.w/2,cy:r.top+c.y+c.h/2}}return null}
+function fmPan(k,dx,dy,c){const V=fmViews()[k],{s}=bounds(),r=Math.max(s.radius,1e-3)*1.08/FM.zoom,wpp=2*r/c.h;
+  const right=new THREE.Vector3().crossVectors(V.u,V.d).normalize();FM.c.addScaledVector(right,-dx*wpp).addScaledVector(V.u,dy*wpp)}
+$('#fm').addEventListener('pointerdown',e=>{const cell=fmCellAt(e.clientX,e.clientY);if(!cell)return;e.preventDefault();e.target.setPointerCapture?.(e.pointerId);
+  fmP.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(fmP.size===1)fmG={cell,mode:(e.button===2||e.shiftKey)?'pan':'rot',a:Math.atan2(e.clientY-cell.cy,e.clientX-cell.cx),x:e.clientX,y:e.clientY};
+  else if(fmP.size===2){const [p,q]=[...fmP.values()];fmG={cell:fmG?fmG.cell:cell,mode:'pinch',d:Math.hypot(p.x-q.x,p.y-q.y),mx:(p.x+q.x)/2,my:(p.y+q.y)/2,z:FM.zoom}}});
+$('#fm').addEventListener('pointermove',e=>{if(!fmP.has(e.pointerId)||!fmG)return;fmP.set(e.pointerId,{x:e.clientX,y:e.clientY});const g=fmG;
+  if(g.mode==='rot'){const a=Math.atan2(e.clientY-g.cell.cy,e.clientX-g.cell.cx);let da=a-g.a;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;g.a=a;
+    const V=fmViews()[g.cell.k];fmRot(V.axis,deg(da))}
+  else if(g.mode==='pan'){fmPan(g.cell.k,e.clientX-g.x,e.clientY-g.y,g.cell.c);g.x=e.clientX;g.y=e.clientY;req()}
+  else if(g.mode==='pinch'&&fmP.size===2){const [p,q]=[...fmP.values()];const d=Math.hypot(p.x-q.x,p.y-q.y),mx=(p.x+q.x)/2,my=(p.y+q.y)/2;
+    FM.zoom=Math.max(0.2,Math.min(200,g.z*d/Math.max(g.d,1)));fmPan(g.cell.k,mx-g.mx,my-g.my,g.cell.c);g.mx=mx;g.my=my;req()}});
+const fmUp=e=>{fmP.delete(e.pointerId);if(!fmP.size)fmG=null;else if(fmG&&fmG.mode==='pinch'){const [p]=[...fmP.values()];fmG={cell:fmG.cell,mode:'pan',x:p.x,y:p.y}}};
+$('#fm').addEventListener('pointerup',fmUp);$('#fm').addEventListener('pointercancel',fmUp);
+$('#fm').addEventListener('contextmenu',e=>e.preventDefault());
+$('#fm').addEventListener('wheel',e=>{if(!fmCellAt(e.clientX,e.clientY))return;e.preventDefault();FM.zoom=Math.max(0.2,Math.min(200,FM.zoom*Math.exp(-e.deltaY*0.0015)));req()},{passive:false});
 
 // ---------- open files ----------
 async function openFiles(list){
