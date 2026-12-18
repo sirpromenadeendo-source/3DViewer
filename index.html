@@ -1976,8 +1976,10 @@ secCv.addEventListener('wheel',e=>{e.preventDefault();if(!SEC.v)return;const r=s
   SEC.v.s*=k;SEC.v.tx=mx-(mx-SEC.v.tx)*k;SEC.v.ty=my-(my-SEC.v.ty)*k;secDraw()},{passive:false});
 
 // export
-function save(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);
-  if(window.self!==window.top)$('#secNote').textContent='この画面では保存できないことがあります。GitHub版（ホーム画面のアプリ）なら保存できます。'}
+let dl=null;try{window.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{})}catch(e){}
+function save(blob,name){
+  if(dl){dl.save({filename:name,data:blob}).then(()=>{$('#secNote').textContent=name+' を保存しました'}).catch(e=>{if(e&&e.code!=='declined')$('#secNote').textContent='保存できませんでした：'+(e&&e.message||e)});return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 const baseName=()=>($('#fname').textContent.split(/\s/)[0].replace(/\.[^.]+$/,'')||'section')+'_断面';
 function realXY(t,z){const D=SEC.data;const w=new THREE.Vector3(D.a.x+D.u.x*t,D.a.y+D.u.y*t,z-hOff());return realOf(w)}
 $('#secCsv').onclick=()=>{const D=SEC.data;if(!D)return;const rows=[];
