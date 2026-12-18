@@ -103,7 +103,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
         <li>1本指でドラッグ：全方向に回転（下からも見られます）　2本指：移動・拡大縮小</li>
         <li>向きが分からなくなったら「全体」「上」「正面」「側面」で戻せます。</li>
         <li>見やすい向きにして<b>「正面に設定」</b>を押すと、その向きが正面になり、側面・上・全体もそれに合わせて変わります。ファイルごとに保存され、次に開いたときも使われます。</li>
-        <li><b>断面</b>を押すと上から見た図になります。断面線の始点と終点をタップすると、<b>2点を結んだ線で鉛直に切った断面</b>のオルソ画像が下に出ます。鉛直は保存した正面の上方向で、正面側から見た向きになります（黄色の矢印が見る向き）。「上から見る」で上から見た画面（正面側が下）に切り替え、赤い始点・終点のドラッグで向きと長さを、白い中央の点のドラッグで線全体を動かせます。解像度は「モデルと同じ」が初期値で、テクスチャの画素や点の間隔に合わせます。「手前」「奥」で写す範囲を決め、PNGまたは縮尺付きSVGで保存できます。</li>
+        <li><b>断面</b>を押すと上から見た図になります。断面線の始点と終点をタップすると、2点を結んだ線で鉛直（保存した正面の上方向）に切り、<b>切った面の「厚さ」分だけ</b>を正面側から見たオルソ画像にします。メッシュは切り口が細くなるため、交線を「断面線」として重ねて描きます。奥まで見たいときは「奥の見通し」を選びます。「上から見る」で平面図に切り替え、赤い始点・終点と白い中央の点をドラッグして位置を調整できます。解像度は「モデルと同じ」が初期値です。PNGまたは縮尺付きSVG（断面線は線データ）で保存できます。</li>
         <li><b>計測</b>をオンにして2点をタップすると、斜距離・水平距離・比高と座標を表示します。</li>
         <li>色分けは RGB・標高・反射強度・分類から選べます（点群のみ）。</li>
         <li>ファイルは端末の中だけで処理され、どこにも送信しません。</li>
@@ -117,8 +117,8 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
       <div class="sect"><b>断面オルソ</b> <span id="secLen"></span></div>
       <div class="secc">
                         <button id="secTop">上から見る</button><button id="secFlip" aria-pressed="false">裏から</button>
-        <label class="lab">手前 <select id="secFront" aria-label="写す範囲（手前）"><option value="0.02">2cm</option><option value="0.05">5cm</option><option value="0.1" selected>10cm</option><option value="0.3">30cm</option><option value="1">1m</option><option value="1e6">全部</option></select></label>
-        <label class="lab">奥 <select id="secBackD" aria-label="写す範囲（奥）"><option value="0.1">10cm</option><option value="0.5">50cm</option><option value="1" selected>1m</option><option value="3">3m</option><option value="1e6">全部</option></select></label>
+        <label class="lab">厚さ <select id="secThick" aria-label="断面の厚さ"><option value="0.005">5mm</option><option value="0.01">1cm</option><option value="0.02" selected>2cm</option><option value="0.05">5cm</option><option value="0.1">10cm</option></select></label>
+        <label class="lab">奥の見通し <select id="secBeyond" aria-label="奥の見通し"><option value="0" selected>なし</option><option value="0.5">50cm</option><option value="1">1m</option><option value="3">3m</option><option value="1e6">全部</option></select></label><button id="secCut" aria-pressed="true">断面線</button>
         <button id="secBack" aria-label="手前へずらす">◀</button><span id="secOff" class="lab">ずらし 0.00</span><button id="secFwd" aria-label="奥へずらす">▶</button>
         <label class="lab">解像度 <select id="secRes" aria-label="解像度"><option value="auto" selected>モデルと同じ</option><option value="0.0005">0.5mm/px</option><option value="0.001">1mm/px</option><option value="0.002">2mm/px</option><option value="0.005">5mm/px</option><option value="0.01">1cm/px</option></select></label>
         <label class="lab" id="secPsL">点 <select id="secPs" aria-label="点の大きさ"><option value="auto" selected>自動</option><option value="1">1px</option><option value="2">2px</option><option value="3">3px</option><option value="5">5px</option><option value="8">8px</option></select></label>
@@ -1995,6 +1995,23 @@ function nativeRes(K,E,front,back){
   if(edge.length)return{res:med(edge)/2,what:'メッシュの細かさ'};
   return null;
 }
+// メッシュと断面の交線（断面線）を求める。戻り値は [x1,y1,x2,y2,...]（画像の右・上方向、m）
+function secCutSegs(K,xa,xb){
+  const out=[];cur.mesh.updateMatrixWorld(true);
+  cur.mesh.traverse(o=>{if(!o.isMesh)return;const e=o.matrixWorld.elements,P=o.geometry.attributes.position.array,nt=P.length/9;const w=new Float64Array(9),dd=[0,0,0];
+    for(let f=0;f<nt;f++){
+      for(let v=0;v<3;v++){const i=f*9+v*3,x=P[i],y=P[i+1],z=P[i+2];const X=e[0]*x+e[4]*y+e[8]*z+e[12]-K.a.x,Y=e[1]*x+e[5]*y+e[9]*z+e[13]-K.a.y,Z=e[2]*x+e[6]*y+e[10]*z+e[14]-K.a.z;
+        w[v*3]=X;w[v*3+1]=Y;w[v*3+2]=Z;dd[v]=X*K.n.x+Y*K.n.y+Z*K.n.z}
+      if((dd[0]>0&&dd[1]>0&&dd[2]>0)||(dd[0]<0&&dd[1]<0&&dd[2]<0))continue;
+      const q=[];for(let v=0;v<3;v++){const v2=(v+1)%3,d1=dd[v],d2=dd[v2];if((d1<=0&&d2>0)||(d1>0&&d2<=0)){const t=d1/(d1-d2);
+        const X=w[v*3]+(w[v2*3]-w[v*3])*t,Y=w[v*3+1]+(w[v2*3+1]-w[v*3+1])*t,Z=w[v*3+2]+(w[v2*3+2]-w[v*3+2])*t;q.push(X*K.r.x+Y*K.r.y+Z*K.r.z,X*K.v.x+Y*K.v.y+Z*K.v.z)}}
+      if(q.length<4)continue;let [x1,y1,x2,y2]=q;
+      if((x1<xa&&x2<xa)||(x1>xb&&x2>xb))continue;
+      if(x1<xa||x1>xb||x2<xa||x2>xb){const dx=x2-x1;if(Math.abs(dx)<1e-12)continue;let s0=(xa-x1)/dx,s1=(xb-x1)/dx;if(s0>s1){const t=s0;s0=s1;s1=t}const a0=Math.max(0,s0),a1=Math.min(1,s1);if(a0>=a1)continue;
+        const dy=y2-y1;const X1=x1+dx*a0,Y1=y1+dy*a0,X2=x1+dx*a1,Y2=y1+dy*a1;x1=X1;y1=Y1;x2=X2;y2=Y2}
+      out.push(x1,y1,x2,y2)}});
+  return out;
+}
 let secTimer=0;const secLater=()=>{clearTimeout(secTimer);secTimer=setTimeout(()=>secBuild(false),150)};
 function secHelpers(K,E){
   secDispose();
@@ -2015,7 +2032,7 @@ function secHelpers(K,E){
 }
 async function secBuild(fit){
   if(!cur||!SEC.B)return;const job=++SEC.job;const K=secBasis();if(!K)return;
-  const front=+$('#secFront').value,back=+$('#secBackD').value;
+  const th=+$('#secThick').value,front=th/2,back=th/2+(+$('#secBeyond').value);
   // 1) 粗く描いて写っている高さの範囲を求める
   const mx=K.L*0.02,sx0=-mx,sx1=K.L+mx;const ur=K.u.dot(K.r);const xa=Math.min(0,K.L*ur)-mx,xb=Math.max(0,K.L*ur)+mx;
   const bb=bounds().b;let hy0=Infinity,hy1=-Infinity;for(let k=0;k<8;k++){const y=V3(k&1?bb.max.x:bb.min.x,k&2?bb.max.y:bb.min.y,k&4?bb.max.z:bb.min.z).sub(K.a).dot(K.v);hy0=Math.min(hy0,y);hy1=Math.max(hy1,y)}
@@ -2024,11 +2041,15 @@ async function secBuild(fit){
   let rlo=-1,rhi=-1;for(let y=0;y<ch;y++){let any=false;for(let x=0;x<cw;x++)if(cp[(y*cw+x)*4+3]){any=true;break}if(any){if(rlo<0)rlo=y;rhi=y}}
   const has=rlo>=0;let y0,y1;
   if(has){const py=(hy1-hy0)/ch;y0=hy0+rlo*py-py;y1=hy0+(rhi+1)*py+py;const m=(y1-y0)*0.03;y0-=m;y1+=m}else{y0=-0.5;y1=0.5}
-  const E={x0:xa,x1:xb,y0,y1,c:has};
+  const cut=cur.kind==='mesh'?secCutSegs(K,xa,xb):null;
+  let cy0=Infinity,cy1=-Infinity;if(cut)for(let i=0;i<cut.length;i+=2){cy0=Math.min(cy0,cut[i+1]);cy1=Math.max(cy1,cut[i+1])}
+  if(cut&&cut.length){const m=(cy1-cy0)*0.03+0.005;if(has){y0=Math.min(y0,cy0-m);y1=Math.max(y1,cy1+m)}else{y0=cy0-m;y1=cy1+m}}
+  const E={x0:xa,x1:xb,y0,y1,c:has||!!(cut&&cut.length)};
   secHelpers(K,E);secApplyClip(K);
   // 2) 解像度
   const rsel=$('#secRes').value,psel=$('#secPs').value;let nat=null,res;
-  if(rsel==='auto'){nat=has?nativeRes(K,E,front,back):null;res=nat?Math.min(0.05,Math.max(0.0005,nat.res)):0.002}else res=+rsel;
+  if(rsel==='auto'){nat=nativeRes(K,E,Math.max(front,0.25),Math.max(back,0.25)); // 解像度は断面付近の面の細かさで決める
+    res=nat?Math.min(0.05,Math.max(0.0005,nat.res)):0.002}else res=+rsel;
   let W=Math.ceil((E.x1-E.x0)/res),H=Math.ceil((E.y1-E.y0)/res);let warn='';
   const lim=Math.max(Math.sqrt(W*H/1.6e7),1);if(lim>1){res*=lim;W=Math.ceil((E.x1-E.x0)/res);H=Math.ceil((E.y1-E.y0)/res);warn='（画像が大きすぎるため解像度を下げました）'}
   W=Math.max(W,2);H=Math.max(H,2);
@@ -2048,19 +2069,20 @@ async function secBuild(fit){
   }
   busy(false);if(job!==SEC.job)return;
   const img=document.createElement('canvas');img.width=W;img.height=H;img.getContext('2d').putImageData(new ImageData(out,W,H),0,0);
-  SEC.O={K,E,W,H,res,img,vert:K.v.z>0.99999};
+  SEC.O={K,E,W,H,res,img,cut,vert:K.v.z>0.99999};
   $('#secLen').textContent=`${fmt(E.x1-E.x0,2)} × ${fmt(E.y1-E.y0,2)} m`;
   $('#secOff').textContent=`ずらし ${SEC.off>=0?'+':''}${fmt(SEC.off,2)}`;
-  $('#secPsL').hidden=cur.kind!=='pts';
+  $('#secPsL').hidden=cur.kind!=='pts';$('#secCut').hidden=cur.kind!=='mesh';
   const rmm=res*1000;
-  $('#secNote').textContent=`${W.toLocaleString()} × ${H.toLocaleString()} px　${rmm<1?rmm.toFixed(2):rmm.toFixed(1)}mm/px${nat?`（${nat.what}に合わせた自動設定）`:''}${warn}${E.c?'':'　写る範囲にデータがありません（手前・奥を広げてください）'}`;
+  $('#secNote').textContent=`${W.toLocaleString()} × ${H.toLocaleString()} px　${rmm<1?rmm.toFixed(2):rmm.toFixed(1)}mm/px${nat?`（${nat.what}に合わせた自動設定）`:''}${warn}${E.c?'':'　厚さの範囲にデータがありません（厚さを増やしてください）'}`;
   if(fit||!SEC.v)secFit();else secDraw();
 }
 function secApplyClip(K){
   K=K||(SEC.O&&SEC.O.K);if(!K||$('#secClip').value==='none'){setClip(null);return}
-  const c=K.n.dot(K.a)+(+$('#secFront').value);setClip([new THREE.Plane(K.n.clone().negate(),c)]);
+  const c=K.n.dot(K.a)+(+$('#secThick').value)/2;setClip([new THREE.Plane(K.n.clone().negate(),c)]);
 }
-['#secFront','#secBackD','#secRes','#secPs'].forEach(s=>$(s).onchange=secLater);
+['#secThick','#secBeyond','#secRes','#secPs'].forEach(s=>$(s).onchange=secLater);
+SEC.cutOn=true;$('#secCut').onclick=e=>{SEC.cutOn=!SEC.cutOn;e.currentTarget.setAttribute('aria-pressed',SEC.cutOn);secDraw()};
 $('#secClip').onchange=()=>secApplyClip();
 $('#secFlip').onclick=e=>{SEC.flip=!SEC.flip;e.currentTarget.setAttribute('aria-pressed',SEC.flip);secBuild(true)};
 $('#secFwd').onclick=()=>{SEC.off+=0.05;secLater()};$('#secBack').onclick=()=>{SEC.off-=0.05;secLater()};
@@ -2107,6 +2129,7 @@ function secDraw(){
   // A / B
   const K=O.K;g.fillStyle='#ff2e7e';g.font='700 15px "Space Grotesk",Inter,sans-serif';g.textAlign='center';
   [['A',0],['B',K.L]].forEach(([t,s])=>{const p=K.u.clone().multiplyScalar(s);const x=X(p.dot(K.r)),y=Y(p.dot(K.v));g.beginPath();g.arc(x,y,4,0,7);g.fill();g.fillText(t,x,y-12)});
+  if(SEC.cutOn&&O.cut&&O.cut.length){g.save();g.beginPath();g.rect(ix,iy,iw,ih);g.clip();g.strokeStyle='#d0005a';g.lineWidth=2;g.lineJoin=g.lineCap='round';g.beginPath();const C=O.cut;for(let i=0;i<C.length;i+=4){g.moveTo(X(C[i]),Y(C[i+1]));g.lineTo(X(C[i+2]),Y(C[i+3]))}g.stroke();g.restore()}
   if(SEC.read){const {x,y}=SEC.read;g.strokeStyle='#ffd24a';g.lineWidth=1;g.beginPath();g.moveTo(X(x),iy);g.lineTo(X(x),iy+ih);g.moveTo(ix,Y(y));g.lineTo(ix+iw,Y(y));g.stroke()}
 }
 new ResizeObserver(()=>{if(SEC.v)secDraw()}).observe(secCv);
@@ -2134,7 +2157,9 @@ function save(blob,name){
   if(dl){dl.save({filename:name,data:blob}).then(()=>{$('#secNote').textContent=name+' を保存しました'}).catch(e=>{if(e&&e.code!=='declined')$('#secNote').textContent='保存できませんでした：'+(e&&e.message||e)});return}
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 const baseName=()=>($('#fname').textContent.split(/\s/)[0].replace(/\.[^.]+$/,'')||'section')+'_断面オルソ';
-$('#secPng').onclick=()=>{const O=SEC.O;if(!O)return;O.img.toBlob(b=>b&&save(b,`${baseName()}_${(O.res*1000).toFixed(O.res<0.002?1:0)}mm.png`),'image/png')};
+$('#secPng').onclick=()=>{const O=SEC.O;if(!O)return;let cv2=O.img;
+  if(SEC.cutOn&&O.cut&&O.cut.length){cv2=document.createElement('canvas');cv2.width=O.W;cv2.height=O.H;const g=cv2.getContext('2d');g.drawImage(O.img,0,0);g.strokeStyle='#d0005a';g.lineWidth=Math.max(1.5,0.0015/O.res);g.lineJoin=g.lineCap='round';g.beginPath();const C=O.cut;for(let i=0;i<C.length;i+=4){g.moveTo((C[i]-O.E.x0)/O.res,(O.E.y1-C[i+1])/O.res);g.lineTo((C[i+2]-O.E.x0)/O.res,(O.E.y1-C[i+3])/O.res)}g.stroke()}
+  cv2.toBlob(b=>b&&save(b,`${baseName()}_${(O.res*1000).toFixed(O.res<0.002?1:0)}mm.png`),'image/png')};
 $('#secSvg').onclick=()=>{const O=SEC.O;if(!O)return;const S=+$('#secScale').value,k=1000/S,m=12;const w=(O.E.x1-O.E.x0)*k,h=(O.E.y1-O.E.y0)*k;
   const url=O.img.toDataURL('image/png');const X=x=>(m+(x-O.E.x0)*k).toFixed(3),Y=y=>(m+(O.E.y1-y)*k).toFixed(3);const K=O.K;
   const o=[`<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${(w+m*2).toFixed(2)}mm" height="${(h+m*2).toFixed(2)}mm" viewBox="0 0 ${(w+m*2).toFixed(3)} ${(h+m*2).toFixed(3)}">`,
@@ -2142,7 +2167,9 @@ $('#secSvg').onclick=()=>{const O=SEC.O;if(!O)return;const S=+$('#secScale').val
   [['A',0],['B',K.L]].forEach(([t,s])=>{const p=K.u.clone().multiplyScalar(s);o.push(`<text x="${X(p.dot(K.r))}" y="${(+Y(p.dot(K.v))-2).toFixed(2)}" text-anchor="middle" font-size="4">${t}</text>`)});
   if(O.vert){const h0=realAt(0,0)[hAx()],lv=Math.floor((O.E.y0+h0)*10)/10+0.1,y=lv-h0;
     o.push(`<line x1="${X(O.E.x0)}" y1="${Y(y)}" x2="${X(O.E.x1)}" y2="${Y(y)}" stroke="#000" stroke-width="0.25" stroke-dasharray="2 1"/>`,`<text x="${X(O.E.x0)}" y="${(+Y(y)-1).toFixed(2)}">${lv.toFixed(1)}m</text>`)}
-  o.push(`<text x="${(m+w).toFixed(2)}" y="${(h+m*2-3).toFixed(2)}" text-anchor="end" font-size="2.5">S=1/${S}</text></g></svg>`);
+  o.push(`<text x="${(m+w).toFixed(2)}" y="${(h+m*2-3).toFixed(2)}" text-anchor="end" font-size="2.5">S=1/${S}</text></g>`);
+  if(O.cut&&O.cut.length){o.push('<g id="断面線" stroke="#000" stroke-width="0.3" stroke-linecap="round" fill="none">');const C=O.cut;for(let i=0;i<C.length;i+=4)o.push(`<line x1="${X(C[i])}" y1="${Y(C[i+1])}" x2="${X(C[i+2])}" y2="${Y(C[i+3])}"/>`);o.push('</g>')}
+  o.push('</svg>');
   save(new Blob([o.join('\n')],{type:'image/svg+xml'}),`${baseName()}_S${S}.svg`)};
 
 // ---------- open files ----------
