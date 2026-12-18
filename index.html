@@ -103,7 +103,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
         <li>1本指でドラッグ：全方向に回転（下からも見られます）　2本指：移動・拡大縮小</li>
         <li>向きが分からなくなったら「全体」「上」「正面」「側面」で戻せます。</li>
         <li>見やすい向きにして<b>「正面に設定」</b>を押すと、その向きが正面になり、側面・上・全体もそれに合わせて変わります。ファイルごとに保存され、次に開いたときも使われます。</li>
-        <li><b>断面</b>を押すと上から見た図になります。始点（切る位置）と終点（左右の範囲）をタップすると、<b>保存した正面に平行な鉛直面</b>で切った断面のオルソ画像が下に出ます（正面側から見た向き。黄色の矢印が見る向き）。赤い始点・終点はドラッグで動かせます。解像度は「モデルと同じ」が初期値で、テクスチャの画素や点の間隔に合わせます。「手前」「奥」で写す範囲を決め、PNGまたは縮尺付きSVGで保存できます。</li>
+        <li><b>断面</b>を押すと上から見た図になります。断面線の始点と終点をタップすると、<b>2点を結んだ線で鉛直に切った断面</b>のオルソ画像が下に出ます。鉛直は保存した正面の上方向で、正面側から見た向きになります（黄色の矢印が見る向き）。赤い始点・終点はドラッグで動かせます。解像度は「モデルと同じ」が初期値で、テクスチャの画素や点の間隔に合わせます。「手前」「奥」で写す範囲を決め、PNGまたは縮尺付きSVGで保存できます。</li>
         <li><b>計測</b>をオンにして2点をタップすると、斜距離・水平距離・比高と座標を表示します。</li>
         <li>色分けは RGB・標高・反射強度・分類から選べます（点群のみ）。</li>
         <li>ファイルは端末の中だけで処理され、どこにも送信しません。</li>
@@ -1889,7 +1889,7 @@ function eachMat(f){if(!cur)return;cur.obj.traverse(o=>{const ms=[];if(o.materia
 function setClip(planes){eachMat(m=>{m.clippingPlanes=planes;m.needsUpdate=true});req()}
 function secReset(){SEC.job++;SEC.A=SEC.B=null;SEC.O=null;SEC.off=0;SEC.read=null;SEC.v=null;secDispose();setClip(null);$('#sec').hidden=true;$('#secRead').textContent='';req()}
 function secExit(){SEC.mode=0;secReset();$('#secBtn').setAttribute('aria-pressed',false);secHint('')}
-const PICK_HINT='<h2>断面の位置</h2><p>保存した正面に平行な鉛直面で切り、正面側から見たオルソ画像を作ります。</p><p>上から見た図で<b style="color:var(--ice)">始点</b>（切る位置）と<b style="color:var(--ice)">終点</b>（左右の範囲）をタップしてください。</p>';
+const PICK_HINT='<h2>断面の位置</h2><p>上から見た図で、断面線の<b style="color:var(--ice)">始点</b>と<b style="color:var(--ice)">終点</b>をタップしてください。2点を結んだ線で鉛直（保存した正面の上方向）に切り、正面側から見たオルソ画像を作ります。</p>';
 $('#secBtn').onclick=()=>{
   if(SEC.mode){secExit();return}
   if(!cur)return;
@@ -1899,26 +1899,28 @@ $('#secBtn').onclick=()=>{
 };
 function secMarker(p,big){const {s}=bounds();const m=new THREE.Mesh(new THREE.SphereGeometry(s.radius*(big?0.014:0.008),16,12),new THREE.MeshBasicMaterial({color:0xff2e7e,depthTest:false}));m.renderOrder=10;m.position.copy(p);secG.add(m)}
 function rayAt(x,y){const r=cv.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1),camera);return ray.ray}
+// 鉛直＝保存した正面の上方向
+const secUp=()=>frameAxes().up.clone().normalize();
+const upTop=up=>{const b=bounds().b;let m=-Infinity;for(let k=0;k<8;k++){const c=V3(k&1?b.max.x:b.min.x,k&2?b.max.y:b.min.y,k&4?b.max.z:b.min.z);m=Math.max(m,c.dot(up))}return m};
+const toLevel=(p,ref,up)=>p.clone().addScaledVector(up,-up.dot(p.clone().sub(ref)));
 function secTap(x,y){
   let p=pick(x,y);
-  if(!p){const {b}=bounds();p=rayAt(x,y).intersectPlane(new THREE.Plane(V3(0,0,1),-b.max.z),V3());if(!p)return}
+  const up=secUp();
+  if(!p){p=rayAt(x,y).intersectPlane(new THREE.Plane(up,-upTop(up)),V3());if(!p)return}
   if(SEC.mode===2){secReset();SEC.mode=1;secHint(PICK_HINT)}
   if(!SEC.A){SEC.A=p.clone();secMarker(p,true);secHint('<h2>断面の位置</h2><p><b style="color:var(--ice)">終点</b>をタップしてください</p>');req();return}
-  if(Math.hypot(p.x-SEC.A.x,p.y-SEC.A.y)<1e-6)return;
-  SEC.B=p.clone();SEC.B.z=SEC.A.z;SEC.off=0;SEC.flip=false;$('#secFlip').setAttribute('aria-pressed',false);
+  const q=toLevel(p,SEC.A,up);if(q.distanceTo(SEC.A)<1e-6)return;
+  SEC.B=q;SEC.off=0;SEC.flip=false;$('#secFlip').setAttribute('aria-pressed',false);
   SEC.mode=2;secHint('');$('#sec').hidden=false;secBuild(true);
 }
-// 鉛直断面の座標系: n=見る側(正面側)向きの水平法線, v=鉛直上, r=画像の右, u=A→B
+// 鉛直断面の座標系: v=鉛直（保存した正面の上）, u=A→B（鉛直成分を除く）, n=正面側を向く法線, r=画像の右
 function secBasis(){
-  const A=SEC.A,B=SEC.B;const v=V3(0,0,1);const F=frameAxes();
-  let n=V3(F.d.x,F.d.y,0);let u,L;
-  if(n.lengthSq()>1e-6){ // 保存した正面に平行な鉛直面（正面側から見る）
-    n.normalize();const r0=V3().crossVectors(v,n).normalize();const dd=(B.x-A.x)*r0.x+(B.y-A.y)*r0.y;L=Math.abs(dd);if(L<1e-6)return null;u=r0.multiplyScalar(dd<0?-1:1);
-  }else{ // 正面が真上・真下向きのときは、始点→終点の向きで切る
-    u=V3(B.x-A.x,B.y-A.y,0);L=u.length();if(L<1e-6)return null;u.normalize();n=V3(-u.y,u.x,0);if(n.dot(V3(0,-1,0))<0)n.negate();
-  }
+  const A=SEC.A,B=SEC.B,F=frameAxes(),v=F.up.clone().normalize();
+  const u=B.clone().sub(A);u.addScaledVector(v,-u.dot(v));const L=u.length();if(L<1e-6)return null;u.normalize();
+  const n=V3().crossVectors(u,v).normalize();
+  const fd=F.d.clone().addScaledVector(v,-F.d.dot(v));if(fd.lengthSq()>1e-8){if(n.dot(fd)<0)n.negate()}
   if(SEC.flip)n.negate();
-  const a=V3(A.x,A.y,A.z).addScaledVector(n,-SEC.off);const r=V3().crossVectors(v,n).normalize();
+  const a=A.clone().addScaledVector(n,-SEC.off);const r=V3().crossVectors(v,n).normalize();
   return{A,B,a,u,L,n,v,r}
 }
 // 直交投影で描く（範囲 x0..x1 / y0..y1、W×H px、点サイズ ps px）。戻り値は下の行から。
@@ -1942,10 +1944,10 @@ function orthoRender(K,x0,x1,y0,y1,W,H,front,back,ps){
 // モデル本来の解像度（テクスチャの1画素、または点の間隔）を断面付近で求める
 function nativeRes(K,E,front,back){
   const inWin=(X,Y,Z)=>{const dx=X-K.a.x,dy=Y-K.a.y,dz=Z-K.a.z;const d=dx*K.n.x+dy*K.n.y+dz*K.n.z;if(d>front||d<-back)return false;
-    const x=dx*K.r.x+dy*K.r.y+dz*K.r.z,y=dz;return x>=E.x0&&x<=E.x1&&y>=E.y0&&y<=E.y1};
+    const x=dx*K.r.x+dy*K.r.y+dz*K.r.z,y=dx*K.v.x+dy*K.v.y+dz*K.v.z;return x>=E.x0&&x<=E.x1&&y>=E.y0&&y<=E.y1};
   if(cur.kind==='pts'){
     const P=cur.data.pos,N=cur.data.n,st=Math.max(1,Math.floor(N/3e6));
-    const xs=[],ys=[];for(let k=0;k<N;k+=st){const X=P[k*3],Y=P[k*3+1],Z=P[k*3+2];if(!inWin(X,Y,Z))continue;const dx=X-K.a.x,dy=Y-K.a.y;xs.push(dx*K.r.x+dy*K.r.y);ys.push(Z-K.a.z)}
+    const xs=[],ys=[];for(let k=0;k<N;k+=st){const X=P[k*3],Y=P[k*3+1],Z=P[k*3+2];if(!inWin(X,Y,Z))continue;const dx=X-K.a.x,dy=Y-K.a.y,dz=Z-K.a.z;xs.push(dx*K.r.x+dy*K.r.y+dz*K.r.z);ys.push(dx*K.v.x+dy*K.v.y+dz*K.v.z)}
     const c=xs.length;if(!c)return null;
     // 面積あたりの点数から間隔を求める。升目が点の間隔より小さいと過小評価になるので、升目を広げて繰り返す
     let sp=Math.max(E.x1-E.x0,E.y1-E.y0)/250;
@@ -1980,7 +1982,7 @@ function secHelpers(K,E){
     secG.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xff2e7e,transparent:true,opacity:.14,side:THREE.DoubleSide,depthWrite:false})));
     const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints([...c4,c4[0]]),new THREE.LineBasicMaterial({color:0xff2e7e,depthTest:false}));ln.renderOrder=9;secG.add(ln)}
   const a=K.a.clone(),b=K.a.clone().addScaledVector(K.u,K.L);
-  const top=Math.max(bounds().b.max.z,a.z);a.z=b.z=top;
+  const tp=Math.max(upTop(K.v),K.v.dot(a));a.addScaledVector(K.v,tp-K.v.dot(a));b.addScaledVector(K.v,tp-K.v.dot(b));
   const l2=new THREE.Line(new THREE.BufferGeometry().setFromPoints([a,b]),new THREE.LineBasicMaterial({color:0xff2e7e,depthTest:false}));l2.renderOrder=9;secG.add(l2);
   // 見る向きの矢印（正面側から断面へ）
   const mid=a.clone().lerp(b,0.5),len=Math.min(K.L*0.3,s.radius*0.3)+1e-3;
@@ -1992,7 +1994,7 @@ async function secBuild(fit){
   const front=+$('#secFront').value,back=+$('#secBackD').value;
   // 1) 粗く描いて写っている高さの範囲を求める
   const mx=K.L*0.02,sx0=-mx,sx1=K.L+mx;const ur=K.u.dot(K.r);const xa=Math.min(0,K.L*ur)-mx,xb=Math.max(0,K.L*ur)+mx;
-  const bb=bounds().b;const hy0=bb.min.z-K.a.z,hy1=bb.max.z-K.a.z;
+  const bb=bounds().b;let hy0=Infinity,hy1=-Infinity;for(let k=0;k<8;k++){const y=V3(k&1?bb.max.x:bb.min.x,k&2?bb.max.y:bb.min.y,k&4?bb.max.z:bb.min.z).sub(K.a).dot(K.v);hy0=Math.min(hy0,y);hy1=Math.max(hy1,y)}
   const cw=700,ch=Math.max(16,Math.min(1400,Math.round(cw*(hy1-hy0)/(xb-xa))));
   const cp=orthoRender(K,xa,xb,hy0,hy1,cw,ch,front,back,2);
   let rlo=-1,rhi=-1;for(let y=0;y<ch;y++){let any=false;for(let x=0;x<cw;x++)if(cp[(y*cw+x)*4+3]){any=true;break}if(any){if(rlo<0)rlo=y;rhi=y}}
@@ -2022,7 +2024,7 @@ async function secBuild(fit){
   }
   busy(false);if(job!==SEC.job)return;
   const img=document.createElement('canvas');img.width=W;img.height=H;img.getContext('2d').putImageData(new ImageData(out,W,H),0,0);
-  SEC.O={K,E,W,H,res,img,vert:true};
+  SEC.O={K,E,W,H,res,img,vert:K.v.z>0.99999};
   $('#secLen').textContent=`${fmt(E.x1-E.x0,2)} × ${fmt(E.y1-E.y0,2)} m`;
   $('#secOff').textContent=`ずらし ${SEC.off>=0?'+':''}${fmt(SEC.off,2)}`;
   $('#secPsL').hidden=cur.kind!=='pts';
@@ -2045,9 +2047,9 @@ let hdrag=null;
 function nearHandle(x,y){if(SEC.mode!==2||!SEC.h)return null;const r=cv.getBoundingClientRect();let best=null,bd=30;
   for(const k of ['a','b']){const v=SEC.h[k].clone().project(camera);const sx=r.left+(v.x+1)/2*r.width,sy=r.top+(1-v.y)/2*r.height;const d=Math.hypot(sx-x,sy-y);if(d<bd){bd=d;best=k}}return best}
 stage.addEventListener('pointerdown',e=>{if(e.target!==cv)return;const k=nearHandle(e.clientX,e.clientY);if(!k)return;
-  e.stopPropagation();controls.enabled=false;hdrag={k,id:e.pointerId,z:SEC.h[k].z};},true);
-window.addEventListener('pointermove',e=>{if(!hdrag||e.pointerId!==hdrag.id)return;const p=rayAt(e.clientX,e.clientY).intersectPlane(new THREE.Plane(V3(0,0,1),-hdrag.z),V3());if(!p)return;
-  const K=secBasis();const q=p.clone().addScaledVector(K.n,SEC.off);q.z=SEC.A.z;
+  e.stopPropagation();controls.enabled=false;hdrag={k,id:e.pointerId,h:SEC.h[k].clone()};},true);
+window.addEventListener('pointermove',e=>{if(!hdrag||e.pointerId!==hdrag.id)return;const up=secUp();const p=rayAt(e.clientX,e.clientY).intersectPlane(new THREE.Plane(up,-up.dot(hdrag.h)),V3());if(!p)return;
+  const K=secBasis();const q=toLevel(p.clone().addScaledVector(K.n,SEC.off),hdrag.k==='a'?SEC.B:SEC.A,up);
   if(hdrag.k==='a')SEC.A=q;else SEC.B=q;const K2=secBasis();if(K2)secHelpers(K2,null)});
 const hEnd=e=>{if(!hdrag||e.pointerId!==hdrag.id)return;hdrag=null;controls.enabled=true;secBuild(true)};
 window.addEventListener('pointerup',hEnd);window.addEventListener('pointercancel',hEnd);
@@ -2072,9 +2074,9 @@ function secDraw(){
     const lab=s=>s.toFixed(st<0.01?3:st<0.1?2:st<1?1:0);
     for(let x=Math.ceil(O.E.x0/st)*st;x<=O.E.x1;x+=st){const px=Math.round(X(x))+.5;g.beginPath();g.moveTo(px,iy);g.lineTo(px,iy+ih);g.stroke()}
     // 縦の目盛: 鉛直なら標高
-    let y0=O.E.y0,yb=0;if(O.vert){const h0=realAt(0,0)[hAx()];yb=h0;y0=O.E.y0}
-    for(let y=Math.ceil((O.E.y0+yb)/st)*st-yb;y<=O.E.y1;y+=st){const py=Math.round(Y(y))+.5;g.beginPath();g.moveTo(ix,py);g.lineTo(ix+iw,py);g.stroke();g.textAlign='right';g.fillText(O.vert?(y+yb).toFixed(st<0.1?2:1):lab(y),ix-4,py)}
-    g.textAlign='left';g.fillText(O.vert?'標高 m':'m',4,12);
+    const yb=O.vert?realAt(0,0)[hAx()]:-O.E.y0;
+    for(let y=Math.ceil((O.E.y0+yb)/st)*st-yb;y<=O.E.y1;y+=st){const py=Math.round(Y(y))+.5;g.beginPath();g.moveTo(ix,py);g.lineTo(ix+iw,py);g.stroke();g.textAlign='right';g.fillText((y+yb).toFixed(st<0.01?3:st<0.1?2:1),ix-4,py)}
+    g.textAlign='left';g.fillText(O.vert?'標高 m':'最下部からの高さ m',4,12);
     // scale bar
     const sb=nice(V.s)*(nice(V.s)*V.s<90?2:1);g.fillStyle='#06222e';g.fillRect(W-24-sb*V.s,H-18,sb*V.s,4);g.textAlign='right';g.fillText((sb<1?(sb*100)+' cm':sb+' m'),W-24,H-28)}
   // A / B
