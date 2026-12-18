@@ -103,7 +103,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
         <li>1本指でドラッグ：全方向に回転（下からも見られます）　2本指：移動・拡大縮小</li>
         <li>向きが分からなくなったら「全体」「上」「正面」「側面」で戻せます。</li>
         <li>見やすい向きにして<b>「正面に設定」</b>を押すと、その向きが正面になり、側面・上・全体もそれに合わせて変わります。ファイルごとに保存され、次に開いたときも使われます。</li>
-        <li><b>断面</b>をオンにして始点と終点をタップすると、その線を含む面に正対した<b>オルソ画像</b>が下に出ます。上方向は「鉛直」か「画面の上」（終点をタップした時の画面の上）を選べ、⟲⟳で回転、「裏から」で反対側から見られます。「手前」「奥」で写す範囲を決め、PNGまたは縮尺付きSVGで保存できます。</li>
+        <li><b>断面</b>をオンにすると正面の向きになります。始点と終点をタップすると、<b>保存した正面から見た断面のオルソ画像</b>が下に出ます（始点の位置で切り、始点〜終点が左右の範囲）。上方向は「正面基準」のほか「鉛直」（始点〜終点を含む鉛直面）や「画面の上」も選べ、⟲⟳で回転、「裏から」で反対側から見られます。「手前」「奥」で写す範囲を決め、PNGまたは縮尺付きSVGで保存できます。</li>
         <li><b>計測</b>をオンにして2点をタップすると、斜距離・水平距離・比高と座標を表示します。</li>
         <li>色分けは RGB・標高・反射強度・分類から選べます（点群のみ）。</li>
         <li>ファイルは端末の中だけで処理され、どこにも送信しません。</li>
@@ -116,7 +116,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
     <div class="sech">
       <div class="sect"><b>断面オルソ</b> <span id="secLen"></span></div>
       <div class="secc">
-        <label class="lab">上方向 <select id="secUp" aria-label="上方向"><option value="v" selected>鉛直</option><option value="s">画面の上</option></select></label>
+        <label class="lab">上方向 <select id="secUp" aria-label="上方向"><option value="f" selected>正面基準</option><option value="v">鉛直</option><option value="s">画面の上</option></select></label>
         <button id="secR90l" aria-label="左に90度回す">⟲90°</button><button id="secR1l" aria-label="左に1度回す">⟲1°</button><span id="secAng" class="lab">0°</span><button id="secR1r" aria-label="右に1度回す">⟳1°</button><button id="secR90r" aria-label="右に90度回す">⟳90°</button>
         <button id="secFlip" aria-pressed="false">裏から</button>
         <label class="lab">手前 <select id="secFront" aria-label="写す範囲（手前）"><option value="0.02">2cm</option><option value="0.05">5cm</option><option value="0.1" selected>10cm</option><option value="0.3">30cm</option><option value="1">1m</option><option value="1e6">全部</option></select></label>
@@ -1896,7 +1896,8 @@ $('#secBtn').onclick=()=>{
   if(!cur)return;
   if(measOn){measOn=false;$('#measBtn').setAttribute('aria-pressed',false);clearMeasure()}
   SEC.mode=1;secReset();$('#secBtn').setAttribute('aria-pressed',true);
-  secHint('<h2>断面オルソ</h2><p>断面線の<b style="color:var(--ice)">始点</b>をタップしてください。</p><p>上方向が「画面の上」のときは、終点をタップした時点の画面の上が、画像の上になります。</p>');
+  $('#secUp').value='f';setView('front');
+  secHint('<h2>断面オルソ（正面基準）</h2><p>'+(cur.front?'保存した正面':'標準の正面（正面を設定していません）')+'から見た断面を作ります。</p><p><b style="color:var(--ice)">始点</b>をタップしてください。始点の位置で面を切り、始点〜終点が左右の範囲になります。</p>');
 };
 function secMarker(p){const {s}=bounds();const m=new THREE.Mesh(new THREE.SphereGeometry(s.radius*0.008,16,12),new THREE.MeshBasicMaterial({color:0xff2e7e,depthTest:false}));m.renderOrder=10;m.position.copy(p);secG.add(m)}
 const screenUp=()=>{camera.updateMatrixWorld();return V3(0,0,0).setFromMatrixColumn(camera.matrixWorld,1).normalize()};
@@ -1912,7 +1913,16 @@ function secTap(x,y){
 }
 // 断面の座標系: n=見る側(手前)向きの法線, v=画像の上, r=画像の右
 function secBasis(){
-  const A=SEC.A,B=SEC.B;let up=$('#secUp').value==='s'?SEC.up.clone():V3(0,0,1);
+  const A=SEC.A,B=SEC.B;
+  if($('#secUp').value==='f'){ // 保存した正面を基準: 面は正面に平行、上は正面の上
+    const F=frameAxes();let n=F.d.clone();if(SEC.flip)n.negate();
+    const dd=B.clone().sub(A).dot(F.right),L=Math.abs(dd);if(L<1e-6)return null;
+    const u=F.right.clone().multiplyScalar(dd<0?-1:1);
+    const a=A.clone().addScaledVector(n,-SEC.off);
+    const v=F.up.clone(),v0=v.clone();v.applyQuaternion(new THREE.Quaternion().setFromAxisAngle(n,-SEC.ang*Math.PI/180));
+    const r=V3().crossVectors(v,n).normalize();return{A,B,a,u,L,n,v,r,v0}
+  }
+  let up=$('#secUp').value==='s'?SEC.up.clone():V3(0,0,1);
   let u=B.clone().sub(A);u.addScaledVector(up,-u.dot(up));const L=u.length();
   if(L<1e-6)return null;u.normalize();
   let n=V3().crossVectors(u,up).normalize();
@@ -1967,7 +1977,7 @@ function secBuild(fit){
   const img=document.createElement('canvas');img.width=W;img.height=H;const id=new ImageData(W,H);
   for(let y=0;y<H;y++)id.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);
   img.getContext('2d').putImageData(id,0,0);
-  SEC.O={K,E,W,H,res,img,vert:$('#secUp').value==='v'&&SEC.ang===0};
+  SEC.O={K,E,W,H,res,img,vert:K.v.z>0.99999};
   // 3D helpers: the plane rectangle and markers
   secDispose();
   const P=(x,y)=>K.a.clone().addScaledVector(K.r,x).addScaledVector(K.v,y);
