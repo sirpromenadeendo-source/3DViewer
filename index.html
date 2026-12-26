@@ -105,7 +105,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
 
 <div id="app">
   <header>
-    <h1>3D<b>.</b>view</h1><span class="lab">v2026.12.26c</span>
+    <h1>3D<b>.</b>view</h1><span class="lab">v2026.12.26d</span>
     <div id="fname">サンプル点群</div>
     <button id="helpBtn" aria-label="使い方">？</button>
     <label class="btn primary" for="file">ファイルを開く<input id="file" type="file" multiple hidden></label>
@@ -1895,6 +1895,9 @@ async function loadObj(files){
   busy(true,(isStl?'STL':'OBJ')+'を解析中…',0.2,`${(objF.size/1048576).toFixed(1)} MB`);await tick();
   const R=isStl?parseStl(raw):parseObjFast(raw);
   busy(true,'表示を準備中…',0.9);await tick();
+  // MTLを選ばずに画像だけ一緒に選んだときは、その画像をテクスチャにする
+  const imgF=files.filter(f=>/\.(jpe?g|png|webp|bmp)$/i.test(f.name));let soloTex=null;
+  if(!isStl&&!mats&&imgF.length&&R.groups.some(g=>g.uv)){soloTex=new THREE.TextureLoader().load(urls[imgF[0].name.toLowerCase()],()=>req());soloTex.anisotropy=MAXANI}
   const obj=new THREE.Group();let textured=false;const backs=[];
   for(const g of R.groups){
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(g.pos,3));
@@ -1902,6 +1905,7 @@ async function loadObj(files){
     if(g.col)geo.setAttribute('color',new THREE.BufferAttribute(g.col,3));
     if(g.nrm)geo.setAttribute('normal',new THREE.BufferAttribute(g.nrm,3));else geo.computeVertexNormals();
     const hasVC=!!g.col;let m=mats&&g.mtl?mats.create(g.mtl):null;
+    if(!m&&soloTex&&g.uv)m=new THREE.MeshPhongMaterial({map:soloTex,side:THREE.DoubleSide});
     if(m){m.side=THREE.DoubleSide;if(m.map){textured=true;m.map.anisotropy=MAXANI;m.map.minFilter=THREE.LinearMipmapLinearFilter;m.map.magFilter=THREE.LinearFilter}if(hasVC)m.vertexColors=true}
     else m=new THREE.MeshStandardMaterial({color:hasVC?0xffffff:isStl?0xdeb887:0xd9cfc0,vertexColors:hasVC,roughness:.9,metalness:0,side:THREE.DoubleSide});
     const o=new THREE.Mesh(geo,m);o.userData.lit=m;
@@ -1921,6 +1925,8 @@ async function loadObj(files){
   cur={kind:'mesh',obj:inner,mesh:obj,backs:bkG,offset:c.clone().add(O),textured,zUp,
     meta:{種類:isStl?'STL（mm）':'OBJ',頂点数:R.verts.toLocaleString(),三角形数:R.tris.toLocaleString(),'X 範囲':`${fmt(mn.x)} 〜 ${fmt(mx.x)}`,'Y 範囲':`${fmt(mn.y)} 〜 ${fmt(mx.y)}`,'Z 範囲':`${fmt(mn.z)} 〜 ${fmt(mx.z)}`,大きさ:`${fmt(sz.x,2)} × ${fmt(sz.y,2)} × ${fmt(sz.z,2)}`,テクスチャ:textured?'あり':(mtlF.length?'なし':'MTLなし')}};
   if(missing.size)cur.meta['見つからない画像']=[...missing].join(', ');
+  if(!isStl&&!mtlF.length&&!soloTex&&R.mtllib&&R.mtllib.length){cur.meta['テクスチャ']=`${R.mtllib.join(', ')} が選ばれていません`;setTimeout(()=>toast(`テクスチャを出すには、${objF.name} と一緒に ${R.mtllib.join(', ')} と画像（.jpg など）もまとめて選んでください`),300)}
+  else if(missing.size)setTimeout(()=>toast('画像が見つかりません：'+[...missing].join(', ')),300);
   setShade(!textured);setUp(zUp);modeUI();setView('fit');showInfo();busy(false);
 }
 function setShade(on){if(!cur||cur.kind!=='mesh')return;cur.shade=on;cur.mesh.traverse(o=>{if(o.isMesh)o.material=on?o.userData.lit:o.userData.flat});$('#shade').setAttribute('aria-pressed',on);setWire(cur.wire||false)}
