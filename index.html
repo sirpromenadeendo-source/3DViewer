@@ -81,7 +81,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
 #ltDial{width:120px;height:120px;flex:none;touch-action:none;cursor:crosshair;border-radius:50%;background:rgba(12,50,66,.8)}
 .ltsl{display:grid;gap:2px;flex:1}.ltsl label{display:grid;grid-template-columns:auto 1fr;font-size:12px;color:var(--mute)}.ltsl b{color:var(--ice);text-align:right;font-weight:600}.ltsl input{grid-column:1/3;width:100%;height:28px}
 #meas .pick{display:grid;gap:6px;max-height:50vh;overflow:auto}#meas .pick button{justify-content:flex-start}
-#sample{position:absolute;right:max(12px,var(--safe-r));bottom:12px;font-size:12px;color:var(--mute);background:rgba(6,34,46,.7);padding:6px 10px;border-radius:8px}
+#sample{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:24px;color:var(--mute);font-size:14px;pointer-events:none}#sample b{font:700 24px/1.2 "Space Grotesk",Inter,"Hiragino Sans",sans-serif;color:var(--ice)}#sample span{max-width:30em}
 #help{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,18,25,.7);padding:16px}
 #help .card{position:relative;max-width:520px;font-size:14px;line-height:1.6;max-height:100%;overflow:auto}
 #help h2{font:700 24px/1.1 "Space Grotesk",Inter,sans-serif;margin:0 0 10px}
@@ -113,8 +113,8 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
 
 <div id="app">
   <header>
-    <h1>3D<b>.</b>view</h1><span class="lab">v2026.12.27</span>
-    <div id="fname">サンプル点群</div>
+    <h1>3D<b>.</b>view</h1><span class="lab">v2026.12.27b</span>
+    <div id="fname"></div>
     <button id="helpBtn" aria-label="使い方">？</button>
     <label class="btn" id="folderL" for="folder">フォルダ<input id="folder" type="file" webkitdirectory multiple hidden></label><label class="btn primary" for="file">ファイルを開く<input id="file" type="file" multiple hidden></label>
   </header>
@@ -123,7 +123,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
     <div id="legend" class="card" hidden></div>
     <div id="info" class="card" hidden></div>
     <div id="meas" class="card" hidden></div>
-    <div id="sample">サンプル：自動生成した土坑と溝の点群</div>
+    <div id="sample"><b>ファイルを開いてください</b><span>「ファイルを開く」で obj・mtl・画像をまとめて選ぶか、ファイル（PCならフォルダごと）をここへドラッグします。<br>OBJ・STL・LAS・LAZ に対応しています。</span></div>
     <div id="fm" hidden>
       <canvas id="fmOv"></canvas>
       <div class="fmv" style="left:0;top:0"><span>上（下側が正面）</span><div class="fmpad" data-k="top"><button data-a="cw" aria-label="時計回りに回す">⟳</button><button data-a="up" aria-label="上へ">▲</button><button data-a="ccw" aria-label="反時計回りに回す">⟲</button><button data-a="left" aria-label="左へ">◀</button><button data-a="down" aria-label="下へ">▼</button><button data-a="right" aria-label="右へ">▶</button></div></div>
@@ -169,10 +169,12 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
       <div class="fmrow"><span class="fml">向き</span><button data-dv="front">正面</button><button data-dv="top">上</button><button data-dv="side">側面</button><span class="lab">（回して決めてもOK）</span></div>
       <div class="fmrow"><label class="lab">縮尺 <select id="dwScale"><option value="1" selected>1/1</option><option value="2">1/2</option><option value="3">1/3</option><option value="4">1/4</option><option value="5">1/5</option><option value="10">1/10</option><option value="20">1/20</option></select></label>
         <label class="lab">解像度 <select id="dwDpi"><option value="300">300dpi</option><option value="600" selected>600dpi</option><option value="1200">1200dpi</option></select></label></div>
+      <div class="fmrow"><label class="lab"><input id="dwHalf" type="checkbox" checked> 右半分を断面・内面にする</label><label class="lab">断面 <select id="dwSecCol"><option value="#000000" selected>黒</option><option value="#808080">グレー</option><option value="#e8003d">赤</option><option value="#00ff7f">緑</option></select></label></div>
       <div class="fmrow"><label class="lab"><input id="dwImg" type="checkbox" checked> 画像</label><label class="lab"><input id="dwLine" type="checkbox" checked> 輪郭線</label><button id="dwGray" aria-pressed="false">グレー</button>
         <label class="lab">背景 <select id="dwBg"><option value="#ffffff" selected>白</option><option value="none">透明</option></select></label></div>
       <p id="dwInfo" class="fmstat"></p>
       <div class="fmrow"><button id="dwPng" class="primary">PNG</button><button id="dwSvg">SVG（実寸mm）</button></div>
+      <p>断面は、「正面・原点設定」で決めた原点を通り画面に平行な面で切ります（原点を決めていないときは外形の中央）。左半分が外面、右半分が断面と内面、中央に中心線を引きます。</p>
       <p>PNGには解像度（dpi）を書き込むので、Illustrator や Photoshop で開くとその縮尺の大きさになります。</p>
     </div>
     <div id="toast" hidden></div>
@@ -189,7 +191,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
         <li><b>断面</b>を押すと上から見た図になります。断面線の始点と終点をタップすると、2点を結んだ線で鉛直（保存した正面の上方向）に切り、<b>切った面の「厚さ」分だけ</b>を正面側から見たオルソ画像にします。メッシュは切り口が細くなるため、交線を「断面線」として重ねて描きます。切った面は「断面の色」（初期値は赤）で塗り、その奥は「見通し」として元の色のまま描きます（初期値は全部。「なし」も選べます）。「全画面」で断面の画像を画面いっぱいに表示できます。「上から見る」で平面図に切り替え、赤い始点・終点と白い中央の点をドラッグして位置を調整できます。解像度は「モデルと同じ」が初期値です。PNGまたは縮尺付きSVG（断面線は線データ）で保存できます。</li>
         <li><b>フォルダ</b>（PC）：フォルダを選ぶか、フォルダごと画面にドラッグすると、obj・mtl・画像をまとめて読み込みます。モデルが複数あるときは一覧から選びます。</li>
         <li><b>光</b>：向き・高さ・強さを変えられます。「斜光」にすると調整痕や剥離面が浮き出ます。「グレー」はテクスチャを消して形だけを見ます。</li>
-        <li><b>図面用に書き出す</b>：今の向きのまま、遠近のない実寸の画像（縮尺・dpi指定、輪郭線とスケールバー付き）をPNGまたはSVGで保存します。トレースの下図に使えます。</li>
+        <li><b>図面用に書き出す</b>：今の向きのまま、遠近のない実寸の画像（縮尺・dpi指定、輪郭線とスケールバー付き。初期設定で左半分を外面、右半分を断面・内面にして中心線を引きます）をPNGまたはSVGで保存します。トレースの下図に使えます。</li>
         <li><b>計測</b>をオンにして2点をタップすると、斜距離・水平距離・比高と座標を表示します。</li>
         <li>色分けは RGB・標高・反射強度・分類から選べます（点群のみ）。</li>
         <li>ファイルは端末の中だけで処理され、どこにも送信しません。</li>
@@ -1910,10 +1912,20 @@ function parseStl(buf,scale=0.001){
 }
 const base=u=>decodeURIComponent(String(u).split(/[\\/]/).pop()).toLowerCase();
 const readText=f=>f.text();
+let _flip=null;
+function bitmapFlipOK(){ // createImageBitmap の上下反転が効くか（効かない環境では従来の読み方）
+  if(_flip)return _flip;_flip=(async()=>{try{if(!window.createImageBitmap)return false;const c=document.createElement('canvas');c.width=1;c.height=2;const g=c.getContext('2d');g.fillStyle='#f00';g.fillRect(0,0,1,1);g.fillStyle='#00f';g.fillRect(0,1,1,1);
+    const bl=await new Promise(r=>c.toBlob(r));const bm=await createImageBitmap(bl,{imageOrientation:'flipY'});const d=document.createElement('canvas');d.width=1;d.height=2;const h=d.getContext('2d');h.drawImage(bm,0,0);const px=h.getImageData(0,0,1,1).data;return px[2]>200&&px[0]<50}catch(e){return false}})();return _flip}
 async function loadObj(files){
   const isStl=!files.some(f=>/\.obj$/i.test(f.name));
   const objF=files.find(f=>/\.(obj|stl)$/i.test(f.name));const mtlF=isStl?[]:files.filter(f=>/\.mtl$/i.test(f.name));
   const urls={};files.forEach(f=>{if(/\.(jpe?g|png|webp|bmp|gif)$/i.test(f.name))urls[f.name.toLowerCase()]=URL.createObjectURL(f)});
+  // 画像は最初に別スレッドで解凍を始めておく（OBJの解析と同時に進む）
+  const flipOK=await bitmapFlipOK();const dec={};
+  files.forEach(f=>{const k=f.name.toLowerCase();if(!urls[k])return;
+    dec[k]=(flipOK?createImageBitmap(f,{imageOrientation:'flipY'}).then(b=>({img:b,bm:true})):Promise.reject())
+      .catch(()=>new Promise((ok,ng)=>{const im=new Image();im.onload=()=>ok({img:im,bm:false});im.onerror=ng;im.src=urls[k]}))});
+  const texFor=name=>{const t=new THREE.Texture();t.anisotropy=MAXANI;if(/\.jpe?g$/i.test(name))t.format=THREE.RGBFormat;const pr=dec[base(name)];if(pr)pr.then(r=>{t.image=r.img;if(r.bm)t.flipY=false;t.needsUpdate=true;req()}).catch(()=>{});return t};
   busy(true,(isStl?'STL':'OBJ')+'を読み込み中…',0.1,objF.name);await tick();
   const mgr=new THREE.LoadingManager();mgr.setURLModifier(u=>urls[base(u)]||u);
   const missing=new Set();
@@ -1923,14 +1935,14 @@ async function loadObj(files){
     const ml=new THREE.MTLLoader(mgr);ml.setMaterialOptions({side:THREE.DoubleSide});
     const mtext=(await Promise.all(mtlF.map(readText))).join('\n');
     mtext.replace(/^\s*map_\w+\s+(?:-\S+\s+\S+\s+)*(.+)$/gim,(_,p)=>{if(!urls[base(p.trim())])missing.add(p.trim().split(/[\\/]/).pop());return _});
-    mats=ml.parse(mtext,'');mats.preload();
+    mats=ml.parse(mtext,'');mats.loadTexture=url=>texFor(url);mats.preload();
   }
   busy(true,(isStl?'STL':'OBJ')+'を解析中…',0.2,`${(objF.size/1048576).toFixed(1)} MB`);await tick();
   const R=isStl?parseStl(raw):parseObjFast(raw);
   busy(true,'表示を準備中…',0.9);await tick();
   // MTLを選ばずに画像だけ一緒に選んだときは、その画像をテクスチャにする
   const imgF=files.filter(f=>/\.(jpe?g|png|webp|bmp)$/i.test(f.name));let soloTex=null;
-  if(!isStl&&!mats&&imgF.length&&R.groups.some(g=>g.uv)){soloTex=new THREE.TextureLoader().load(urls[imgF[0].name.toLowerCase()],()=>req());soloTex.anisotropy=MAXANI}
+  if(!isStl&&!mats&&imgF.length&&R.groups.some(g=>g.uv)){soloTex=texFor(imgF[0].name)}
   const obj=new THREE.Group();let textured=false;const backs=[];
   for(const g of R.groups){
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(g.pos,3));
@@ -2494,7 +2506,7 @@ async function renderFace(V,prog){
   const SS=2,TF=1024,out=new Uint8ClampedArray(W*H*4),RR=FM.rad*4+1;
   // 状態を退避して書き出し用に切り替える
   const keep={clip:[],side:[],mats:[],size:cur.kind==='pts'?cur.obj.material.size:0,head:head.intensity};
-  const plane=clip?new THREE.Plane(d.clone().negate(),d.dot(ctr)):null;
+  const plane=clip?new THREE.Plane(d.clone().negate(),d.dot(V.cutAt||ctr)):null;
   eachMat(m=>{keep.clip.push([m,m.clippingPlanes]);m.clippingPlanes=plane?[plane]:null;if(plane&&m.side!==THREE.BackSide){keep.side.push([m,m.side]);m.side=THREE.FrontSide}m.needsUpdate=true});
   const backs=[];if(cur.kind==='mesh')cur.backs.traverse(o=>{if(o.userData.back){backs.push(o);o.material.color.set(secCol);o.material.clippingPlanes=plane?[plane]:null;o.material.needsUpdate=true}});
   if(cur.kind==='pts')cur.obj.material.size=2*SS/renderer.getPixelRatio();
@@ -2616,11 +2628,22 @@ async function dwExport(kind){
   const name=($('#fname').textContent.split('　')[0].replace(/\.[^.]+$/,'')||'model')+`_図面_S1-${den}_${dpi}dpi`;
   busy(true,'図面用の画像を作成中…',0,name);await tick();
   try{
-    const cv=await renderFace({ctr:e.c,right,up,d,x0,x1,y0,y1,res:rr,clip:false,secCol:'#000',asScreen:true},p=>busy(true,'図面用の画像を作成中…',p*0.8,name));
+    const half=$('#dwHalf').checked,secCol=$('#dwSecCol').value;
+    // 中心（器の軸）：正面・原点設定の原点。なければ外形の中央
+    const A=cur.front&&cur.front.o?dataToWorld(new THREE.Vector3(...cur.front.o)):e.c.clone().addScaledVector(right,(e.x0+e.x1)/2).addScaledVector(up,(e.y0+e.y1)/2);
+    const ax=A.clone().sub(e.c).dot(right);
+    let cv=await renderFace({ctr:e.c,right,up,d,x0,x1,y0,y1,res:rr,clip:false,secCol,asScreen:true},p=>busy(true,half?'外面を作成中…':'図面用の画像を作成中…',p*(half?0.4:0.8),name));
+    let xs=null;
+    if(half){const cvB=await renderFace({ctr:e.c,cutAt:A,right,up,d,x0,x1,y0,y1,res:rr,clip:true,secCol,asScreen:true},p=>busy(true,'断面・内面を作成中…',0.4+p*0.4,name));
+      xs=Math.round((ax-x0)/rr);const m=document.createElement('canvas');m.width=cv.width;m.height=cv.height;const mg2=m.getContext('2d');
+      mg2.drawImage(cv,0,0,xs,cv.height,0,0,xs,cv.height);mg2.drawImage(cvB,xs,0,cv.width-xs,cv.height,xs,0,cv.width-xs,cv.height);cvB.width=cvB.height=1;cv.width=cv.height=1;cv=m}
     const W=cv.width,H=cv.height,paperMm=25.4/dpi,barH=Math.round(12/paperMm),out=document.createElement('canvas');out.width=W;out.height=H+barH;const g=out.getContext('2d');
     if($('#dwBg').value!=='none'){g.fillStyle=$('#dwBg').value;g.fillRect(0,0,W,H+barH)}
     if($('#dwImg').checked)g.drawImage(cv,0,0);
     if($('#dwLine').checked){busy(true,'輪郭線を描いています…',0.85,name);await tick();g.drawImage(outlineCv(cv,Math.max(1,Math.round(0.3/paperMm))),0,0)}
+    if(xs!=null){ // 中心線（一点鎖線）
+      g.strokeStyle='#000';g.lineWidth=Math.max(1,Math.round(0.15/paperMm));const L1=8/paperMm,L2=1/paperMm,G=1.2/paperMm;g.setLineDash([L1,G,L2,G]);
+      g.beginPath();g.moveTo(xs+0.5,Math.max(0,(y1-e.y1)/rr-4/paperMm));g.lineTo(xs+0.5,Math.min(H,(y1-e.y0)/rr+4/paperMm));g.stroke();g.setLineDash([])}
     // スケールバー
     const bar=niceBar((x1-x0)*0.5),bw=bar/rr,bx=Math.round(4/paperMm),by=H+Math.round(4/paperMm),bh=Math.max(2,Math.round(1.2/paperMm));
     g.fillStyle='#000';g.strokeStyle='#000';g.lineWidth=Math.max(1,Math.round(0.2/paperMm));g.fillRect(bx,by,bw/2,bh);g.strokeRect(bx,by,bw,bh);
@@ -2693,7 +2716,7 @@ function sample(){
   buildPoints({n,pos,z,inten,cls,rgb,offset:new THREE.Vector3(0,0,20),meta:{種類:'サンプル（自動生成）',表示点数:n.toLocaleString(),大きさ:`${W} × ${H} m`,内容:'土坑・溝・ピットのある調査区面'}});
   setView('fit');
 }
-resize();sample();cur.key='sample';loadFront();setView(cur.front?'front':'fit');loop();
+resize();modeUI();loop();
 }
 </script>
 
