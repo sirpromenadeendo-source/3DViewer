@@ -13,3 +13,7 @@ iPad・タブレット・PCのブラウザで動く、OBJ / LAS / LAZ ビュー�
 - ライブラリをすべて index.html に含めているので、オフラインでも動作
 
 GitHub Pages：https://sirpromenadeendo-source.github.io/3DViewer/
+
+- **フォルダ読込**（PC）：フォルダ選択またはドラッグで obj・mtl・画像をまとめて読込
+- **光**：向き・高さ・強さの調整、斜光・左上・グレー表示
+- **図面用に書き出す**：今の向きで直交投影・実寸（縮尺・dpi指定）、輪郭線・スケールバー付き PNG / SVG

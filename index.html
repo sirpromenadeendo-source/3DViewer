@@ -73,6 +73,14 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
 .fmstat{color:#ffd24a!important;font-size:13px!important}
 .fmx{border:1px solid var(--ink3);border-radius:10px;padding:4px 8px;margin:6px 0}.fmx summary{cursor:pointer;font-weight:600;font-size:13px;min-height:32px;display:flex;align-items:center}
 .fmnote{margin-top:6px!important}
+.pcard{top:12px;right:max(12px,var(--safe-r));width:min(380px,calc(100% - 24px));max-height:calc(100% - 24px);overflow:auto;z-index:2}
+.pcard h2{font:500 15px/1.2 "Space Grotesk",Inter,sans-serif;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+.pcard p{margin:4px 0;color:var(--mute);font-size:12px}
+.pclose{min-height:32px;padding:0 10px}
+.ltrow{display:flex;gap:12px;align-items:center}
+#ltDial{width:120px;height:120px;flex:none;touch-action:none;cursor:crosshair;border-radius:50%;background:rgba(12,50,66,.8)}
+.ltsl{display:grid;gap:2px;flex:1}.ltsl label{display:grid;grid-template-columns:auto 1fr;font-size:12px;color:var(--mute)}.ltsl b{color:var(--ice);text-align:right;font-weight:600}.ltsl input{grid-column:1/3;width:100%;height:28px}
+#meas .pick{display:grid;gap:6px;max-height:50vh;overflow:auto}#meas .pick button{justify-content:flex-start}
 #sample{position:absolute;right:max(12px,var(--safe-r));bottom:12px;font-size:12px;color:var(--mute);background:rgba(6,34,46,.7);padding:6px 10px;border-radius:8px}
 #help{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,18,25,.7);padding:16px}
 #help .card{position:relative;max-width:520px;font-size:14px;line-height:1.6;max-height:100%;overflow:auto}
@@ -105,10 +113,10 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
 
 <div id="app">
   <header>
-    <h1>3D<b>.</b>view</h1><span class="lab">v2026.12.26d</span>
+    <h1>3D<b>.</b>view</h1><span class="lab">v2026.12.27</span>
     <div id="fname">サンプル点群</div>
     <button id="helpBtn" aria-label="使い方">？</button>
-    <label class="btn primary" for="file">ファイルを開く<input id="file" type="file" multiple hidden></label>
+    <label class="btn" id="folderL" for="folder">フォルダ<input id="folder" type="file" webkitdirectory multiple hidden></label><label class="btn primary" for="file">ファイルを開く<input id="file" type="file" multiple hidden></label>
   </header>
   <div id="stage">
     <canvas id="cv"></canvas>
@@ -145,6 +153,28 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
         <p class="fmnote">向き＝データの北（+Y）から、傾き＝データのZ軸からの角度です。OBJはm、STLはmmのデータとして扱います。</p>
       </div>
     </div>
+    <div id="lightP" class="card pcard" hidden>
+      <h2>光 <button class="pclose" aria-label="閉じる">×</button></h2>
+      <div class="ltrow"><canvas id="ltDial" aria-label="光の向き（中心ほど正面から、外側ほど低い光）"></canvas>
+        <div class="ltsl"><label>向き <b id="ltAzV"></b><input id="lt_az" type="range" min="0" max="359" step="1"></label>
+          <label>高さ <b id="ltElV"></b><input id="lt_el" type="range" min="0" max="90" step="1"></label>
+          <label>強さ <b id="ltKV"></b><input id="lt_k" type="range" min="0" max="2" step="0.05"></label>
+          <label>まわりの明るさ <b id="ltAmbV"></b><input id="lt_amb" type="range" min="0" max="1.2" step="0.05"></label></div></div>
+      <div class="fmrow"><button data-lp="std">標準</button><button data-lp="ul">左上から</button><button data-lp="rake">斜光（低い光）</button><button id="ltGray" aria-pressed="false">グレー</button></div>
+      <p>丸い図の点をドラッグ：中心ほど正面から、外側ほど低い角度の光です。光は画面に対して固定なので、モデルを回すと当たり方が変わります。</p>
+    </div>
+    <div id="drawP" class="card pcard" hidden>
+      <h2>図面用に書き出す <button class="pclose" aria-label="閉じる">×</button></h2>
+      <p>今の画面の向きのまま、遠近のない実寸の画像にします。光とグレーの設定も画面と同じです。</p>
+      <div class="fmrow"><span class="fml">向き</span><button data-dv="front">正面</button><button data-dv="top">上</button><button data-dv="side">側面</button><span class="lab">（回して決めてもOK）</span></div>
+      <div class="fmrow"><label class="lab">縮尺 <select id="dwScale"><option value="1" selected>1/1</option><option value="2">1/2</option><option value="3">1/3</option><option value="4">1/4</option><option value="5">1/5</option><option value="10">1/10</option><option value="20">1/20</option></select></label>
+        <label class="lab">解像度 <select id="dwDpi"><option value="300">300dpi</option><option value="600" selected>600dpi</option><option value="1200">1200dpi</option></select></label></div>
+      <div class="fmrow"><label class="lab"><input id="dwImg" type="checkbox" checked> 画像</label><label class="lab"><input id="dwLine" type="checkbox" checked> 輪郭線</label><button id="dwGray" aria-pressed="false">グレー</button>
+        <label class="lab">背景 <select id="dwBg"><option value="#ffffff" selected>白</option><option value="none">透明</option></select></label></div>
+      <p id="dwInfo" class="fmstat"></p>
+      <div class="fmrow"><button id="dwPng" class="primary">PNG</button><button id="dwSvg">SVG（実寸mm）</button></div>
+      <p>PNGには解像度（dpi）を書き込むので、Illustrator や Photoshop で開くとその縮尺の大きさになります。</p>
+    </div>
     <div id="toast" hidden></div>
     <div id="drop"></div>
     <div id="busy" hidden><div class="box"><div id="busyTxt">読み込み中…</div><div class="track"><div class="fill" id="busyFill"></div></div><div id="busySub" style="color:var(--mute);font-size:12px;margin-top:8px"></div></div></div>
@@ -157,6 +187,9 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
         <li>向きが分からなくなったら「全体」「上」「正面」「側面」で戻せます。</li>
         <li><b>「正面設定」</b>で、上・正面・右側面の3図を見ながら向きと<b>原点</b>を決めます（ib3D と同じ考え方）。各図の右下のボタンで見た目どおりに移動・回転、同心円と目盛で芯を合わせます。「3点合わせ」は口縁などの3点を水平にして、3点を通る円の中心を原点にします。「12面を書き出す」で上下左右前後と各断面（原点を通る面）の実寸画像をZIPにまとめて保存します。位置はib3Dと同じtxtで保存・読込できます。</li>
         <li><b>断面</b>を押すと上から見た図になります。断面線の始点と終点をタップすると、2点を結んだ線で鉛直（保存した正面の上方向）に切り、<b>切った面の「厚さ」分だけ</b>を正面側から見たオルソ画像にします。メッシュは切り口が細くなるため、交線を「断面線」として重ねて描きます。切った面は「断面の色」（初期値は赤）で塗り、その奥は「見通し」として元の色のまま描きます（初期値は全部。「なし」も選べます）。「全画面」で断面の画像を画面いっぱいに表示できます。「上から見る」で平面図に切り替え、赤い始点・終点と白い中央の点をドラッグして位置を調整できます。解像度は「モデルと同じ」が初期値です。PNGまたは縮尺付きSVG（断面線は線データ）で保存できます。</li>
+        <li><b>フォルダ</b>（PC）：フォルダを選ぶか、フォルダごと画面にドラッグすると、obj・mtl・画像をまとめて読み込みます。モデルが複数あるときは一覧から選びます。</li>
+        <li><b>光</b>：向き・高さ・強さを変えられます。「斜光」にすると調整痕や剥離面が浮き出ます。「グレー」はテクスチャを消して形だけを見ます。</li>
+        <li><b>図面用に書き出す</b>：今の向きのまま、遠近のない実寸の画像（縮尺・dpi指定、輪郭線とスケールバー付き）をPNGまたはSVGで保存します。トレースの下図に使えます。</li>
         <li><b>計測</b>をオンにして2点をタップすると、斜距離・水平距離・比高と座標を表示します。</li>
         <li>色分けは RGB・標高・反射強度・分類から選べます（点群のみ）。</li>
         <li>ファイルは端末の中だけで処理され、どこにも送信しません。</li>
@@ -196,9 +229,9 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
       <select id="maxpts" aria-label="最大点数"><option value="1000000">100万</option><option value="3000000" selected>300万</option><option value="6000000">600万</option><option value="10000000">1000万</option><option value="0">全点</option></select>
     </div>
     <div class="grp" id="gMesh"><span class="lab">メッシュ</span>
-      <button id="shade" aria-pressed="false">陰影</button><button id="wire" aria-pressed="false">ワイヤー</button><button id="upax">上: Z</button>
+      <button id="shade" aria-pressed="false">陰影</button><button id="wire" aria-pressed="false">ワイヤー</button><button id="upax">上: Z</button><button id="lightBtn" aria-pressed="false">光</button>
     </div>
-    <div class="grp"><button id="secBtn" aria-pressed="false">断面</button><button id="measBtn" aria-pressed="false">計測</button><button id="infoBtn" aria-pressed="false">情報</button></div>
+    <div class="grp"><button id="secBtn" aria-pressed="false">断面</button><button id="measBtn" aria-pressed="false">計測</button><button id="drawBtn" aria-pressed="false">図面用に書き出す</button><button id="infoBtn" aria-pressed="false">情報</button></div>
   </div>
 </div>
 
@@ -1929,7 +1962,7 @@ async function loadObj(files){
   else if(missing.size)setTimeout(()=>toast('画像が見つかりません：'+[...missing].join(', ')),300);
   setShade(!textured);setUp(zUp);modeUI();setView('fit');showInfo();busy(false);
 }
-function setShade(on){if(!cur||cur.kind!=='mesh')return;cur.shade=on;cur.mesh.traverse(o=>{if(o.isMesh)o.material=on?o.userData.lit:o.userData.flat});$('#shade').setAttribute('aria-pressed',on);setWire(cur.wire||false)}
+function setShade(on){if(!cur||cur.kind!=='mesh')return;cur.shade=on;cur.mesh.traverse(o=>{if(o.isMesh)o.material=LT.gray?GRAY:on?o.userData.lit:o.userData.flat});$('#shade').setAttribute('aria-pressed',on);setWire(cur.wire||false)}
 function setWire(on){if(!cur||cur.kind!=='mesh')return;cur.wire=on;cur.mesh.traverse(o=>{if(o.isMesh)[].concat(o.material).forEach(m=>m.wireframe=on)});$('#wire').setAttribute('aria-pressed',on);req()}
 function setUp(zUp){if(!cur||cur.kind!=='mesh')return;secExit();cur.zUp=zUp;outer.rotation.set(zUp?0:Math.PI/2,0,0);outer.updateMatrixWorld(true);$('#upax').textContent='上: '+(zUp?'Z':'Y');clearMeasure();req()}
 $('#shade').onclick=()=>setShade(!cur.shade);
@@ -2036,7 +2069,7 @@ function orthoRender(K,x0,x1,y0,y1,W,H,front,back,ps){
   const keep={clip:[],size:cur.kind==='pts'?cur.obj.material.size:0,mats:[]};
   eachMat(m=>{keep.clip.push([m,m.clippingPlanes]);m.clippingPlanes=null;m.needsUpdate=true});
   if(cur.kind==='pts')cur.obj.material.size=ps/renderer.getPixelRatio();
-  else if(cur.textured)cur.mesh.traverse(o=>{if(o.isMesh){keep.mats.push([o,o.material]);o.material=o.userData.flat}});
+  else if(cur.textured&&!asScreen)cur.mesh.traverse(o=>{if(o.isMesh){keep.mats.push([o,o.material]);o.material=o.userData.flat}});
   const vis=[secG.visible,mg.visible];secG.visible=mg.visible=false;
   const cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha();
   renderer.setRenderTarget(rt);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(scene,oc);
@@ -2457,7 +2490,7 @@ function makeZip(files){ // files: [{name, data:Uint8Array}]（無圧縮）
 }
 // 直交投影で1面を描く。clip=断面（原点を通る面より手前を切り、切り口を塗る）
 async function renderFace(V,prog){
-  const {ctr,right,up,d,x0,x1,y0,y1,res,clip,secCol}=V,W=Math.max(2,Math.round((x1-x0)/res)),H=Math.max(2,Math.round((y1-y0)/res));
+  const {ctr,right,up,d,x0,x1,y0,y1,res,clip,secCol,asScreen}=V,W=Math.max(2,Math.round((x1-x0)/res)),H=Math.max(2,Math.round((y1-y0)/res));
   const SS=2,TF=1024,out=new Uint8ClampedArray(W*H*4),RR=FM.rad*4+1;
   // 状態を退避して書き出し用に切り替える
   const keep={clip:[],side:[],mats:[],size:cur.kind==='pts'?cur.obj.material.size:0,head:head.intensity};
@@ -2468,8 +2501,8 @@ async function renderFace(V,prog){
   else if(cur.textured)cur.mesh.traverse(o=>{if(o.isMesh&&!o.userData.back){keep.mats.push([o,o.material]);o.material=o.userData.flat;if(plane){o.material.clippingPlanes=[plane];o.material.side=THREE.FrontSide;o.material.needsUpdate=true}}});
   const vis=[secG.visible,mg.visible];secG.visible=mg.visible=false;
   // 光：左上手前から（実測図の慣例）
-  const hemi=scene.children.find(o=>o.isHemisphereLight),hI=hemi?hemi.intensity:0;if(hemi)hemi.intensity=0;const AM=new THREE.AmbientLight(0xffffff,0.42);scene.add(AM);
-  head.intensity=0;const L=new THREE.DirectionalLight(0xffffff,0.85);L.position.copy(up.clone().sub(right).addScaledVector(d,1.4).normalize());scene.add(L);scene.add(L.target);
+  const hemi=scene.children.find(o=>o.isHemisphereLight),hI=hemi?hemi.intensity:0;if(hemi&&!asScreen)hemi.intensity=0;const AM=new THREE.AmbientLight(0xffffff,asScreen?0:0.42);scene.add(AM);
+  if(!asScreen)head.intensity=0;const L=new THREE.DirectionalLight(0xffffff,asScreen?0:0.85);L.position.copy(up.clone().sub(right).addScaledVector(d,1.4).normalize());scene.add(L);scene.add(L.target);
   const cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha();
   try{
     const nT=Math.ceil(W/TF)*Math.ceil(H/TF);let done=0;
@@ -2531,6 +2564,95 @@ $('#fmExport').onclick=async()=>{
   }catch(err){busy(false);console.error(err);fmStat('書き出せませんでした：'+(err&&err.message||err))}
 };
 
+// ---------- 光の調整 ----------
+camera.add(head.target);head.target.position.set(0,0,0);
+const hemiL=scene.children.find(o=>o.isHemisphereLight);
+const LT={az:135,el:45,k:0.6,amb:0.75,gray:false};
+try{Object.assign(LT,JSON.parse(localStorage.getItem('3dview.light')||'{}'));LT.gray=false}catch(e){}
+const GRAY=new THREE.MeshStandardMaterial({color:0xc8c8c8,roughness:1,metalness:0,side:THREE.DoubleSide});
+function applyLight(){const a=LT.az*Math.PI/180,e=LT.el*Math.PI/180;head.position.set(Math.cos(e)*Math.cos(a),Math.cos(e)*Math.sin(a),Math.sin(e));head.intensity=LT.k;if(hemiL)hemiL.intensity=LT.amb;
+  $('#ltAzV').textContent=Math.round(LT.az)+'°';$('#ltElV').textContent=Math.round(LT.el)+'°';$('#ltKV').textContent=LT.k.toFixed(2);$('#ltAmbV').textContent=LT.amb.toFixed(2);
+  ['az','el','k','amb'].forEach(k=>{const el=$('#lt_'+k);if(+el.value!==LT[k])el.value=LT[k]});$('#ltGray').setAttribute('aria-pressed',LT.gray);$('#dwGray').setAttribute('aria-pressed',LT.gray);
+  drawLtDial();try{localStorage.setItem('3dview.light',JSON.stringify(LT))}catch(e){}req()}
+function drawLtDial(){const c=$('#ltDial'),d=Math.min(devicePixelRatio||1,2),S=c.clientWidth||110;c.width=c.height=S*d;const g=c.getContext('2d');g.scale(d,d);const r=S/2-6;
+  g.strokeStyle='#8fb3c1';g.lineWidth=1;[1,2/3,1/3].forEach(f=>{g.beginPath();g.arc(S/2,S/2,r*f,0,Math.PI*2);g.stroke()});
+  const a=LT.az*Math.PI/180,rr=r*(1-LT.el/90),x=S/2+Math.cos(a)*rr,y=S/2-Math.sin(a)*rr;
+  g.strokeStyle='#ff2e7e';g.lineWidth=2;g.beginPath();g.moveTo(S/2,S/2);g.lineTo(x,y);g.stroke();g.fillStyle='#ffd24a';g.beginPath();g.arc(x,y,7,0,Math.PI*2);g.fill()}
+function setGray(on){LT.gray=on;if(cur&&cur.kind==='mesh')setShade(on?true:cur.shade);applyLight()}
+function lightTouch(){if(cur&&cur.kind==='mesh'&&!cur.shade)setShade(true)}
+['az','el','k','amb'].forEach(k=>{$('#lt_'+k).oninput=e=>{LT[k]=+e.target.value;lightTouch();applyLight()}});
+{const c=$('#ltDial');let on=false;const mv=e=>{const r=c.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=r.height/2-(e.clientY-r.top),R=r.width/2-6;
+  LT.az=(Math.atan2(y,x)*180/Math.PI+360)%360;LT.el=Math.max(0,Math.min(90,90*(1-Math.min(1,Math.hypot(x,y)/R))));lightTouch();applyLight()};
+  c.onpointerdown=e=>{on=true;c.setPointerCapture(e.pointerId);mv(e)};c.onpointermove=e=>{if(on)mv(e)};c.onpointerup=c.onpointercancel=()=>on=false}
+const LPRE={std:{az:60,el:60,k:0.6,amb:0.75},ul:{az:135,el:35,k:0.9,amb:0.35},rake:{az:135,el:8,k:1.3,amb:0.12}};
+document.querySelectorAll('[data-lp]').forEach(b=>b.onclick=()=>{Object.assign(LT,LPRE[b.dataset.lp]);lightTouch();applyLight()});
+$('#ltGray').onclick=$('#dwGray').onclick=()=>setGray(!LT.gray);
+function cardToggle(id,btn){const on=$(id).hidden;['#lightP','#drawP'].forEach(s=>{$(s).hidden=true});document.querySelectorAll('#lightBtn,#drawBtn').forEach(b=>b.setAttribute('aria-pressed',false));
+  if(on){$(id).hidden=false;$(btn).setAttribute('aria-pressed',true);if(id==='#drawP'){$('#info').hidden=true;$('#infoBtn').setAttribute('aria-pressed',false);dwUpdate()}else drawLtDial()}}
+$('#lightBtn').onclick=()=>cardToggle('#lightP','#lightBtn');$('#drawBtn').onclick=()=>cardToggle('#drawP','#drawBtn');
+document.querySelectorAll('.pclose').forEach(b=>b.onclick=()=>{b.closest('.card').hidden=true;document.querySelectorAll('#lightBtn,#drawBtn').forEach(x=>x.setAttribute('aria-pressed',false))});
+applyLight();
+
+// ---------- 実測図向けの書き出し（今の視点・直交投影・実寸） ----------
+function dwAxes(){camera.updateMatrixWorld();const d=camera.position.clone().sub(controls.target).normalize();const up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1);up.addScaledVector(d,-up.dot(d)).normalize();const right=new THREE.Vector3().crossVectors(up,d).normalize();return{d,up,right}}
+function dwExtent(){const {b}=bounds(),{up,right}=dwAxes(),c=b.getCenter(new THREE.Vector3());let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  // 正確な外形：頂点を投影（多すぎるときは間引く）
+  outer.updateMatrixWorld(true);const v=new THREE.Vector3();let any=false;
+  cur.obj.traverse(o=>{const p=o.geometry&&o.geometry.attributes.position;if(!p||o.userData.back)return;const st=Math.max(1,Math.floor(p.count/400000));for(let i=0;i<p.count;i+=st){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).sub(c);const x=v.dot(right),y=v.dot(up);if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;any=true}});
+  if(!any){x0=y0=-1;x1=y1=1}return{c,x0,x1,y0,y1}}
+function dwRes(){const den=+$('#dwScale').value,dpi=+$('#dwDpi').value;return{den,dpi,res:den*0.0254/dpi}} // m/px
+function dwUpdate(){if(!cur){$('#dwInfo').textContent='';return}const e=dwExtent(),{den,dpi,res}=dwRes(),w=(e.x1-e.x0),h=(e.y1-e.y0);
+  $('#dwInfo').textContent=`実物 ${fmt(w*1000,0)}×${fmt(h*1000,0)}mm → 紙の上で ${fmt(w*1000/den,0)}×${fmt(h*1000/den,0)}mm（約${Math.round(w/res)}×${Math.round(h/res)}px）`}
+['#dwScale','#dwDpi'].forEach(s=>$(s).onchange=dwUpdate);
+function pngDpi(bytes,dpi){ // IHDRの後に pHYs を入れて、印刷・Illustratorで実寸になるようにする
+  const ppm=Math.round(dpi/0.0254),ch=new Uint8Array(21),dv=new DataView(ch.buffer);dv.setUint32(0,9);ch.set([0x70,0x48,0x59,0x73],4);dv.setUint32(8,ppm);dv.setUint32(12,ppm);ch[16]=1;dv.setUint32(17,crc32(ch.subarray(4,17)));
+  const at=8+25,out=new Uint8Array(bytes.length+21);out.set(bytes.subarray(0,at));out.set(ch,at);out.set(bytes.subarray(at),at+21);return out}
+function outlineCv(src,lw){const W=src.width,H=src.height,a=src.getContext('2d').getImageData(0,0,W,H).data,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');g.fillStyle='#000';
+  const op=i=>a[i*4+3]>110,h=lw/2;for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!op(i))continue;if(x===0||y===0||x===W-1||y===H-1||!op(i-1)||!op(i+1)||!op(i-W)||!op(i+W))g.fillRect(x-h,y-h,lw,lw)}return cv}
+function niceBar(realMax){const c=[0.005,0.01,0.02,0.03,0.05,0.1,0.2,0.3,0.5,1,2,5,10,20,50];let b=c[0];for(const v of c)if(v<=realMax)b=v;return b}
+async function dwExport(kind){
+  if(!cur)return;const e=dwExtent(),{den,dpi,res}=dwRes(),{d,up,right}=dwAxes(),mg_=Math.max(res*8,(e.x1-e.x0)*0.02);
+  let rr=res,x0=e.x0-mg_,x1=e.x1+mg_,y0=e.y0-mg_,y1=e.y1+mg_;const px=(x1-x0)*(y1-y0)/rr/rr;if(px>6e7){$('#dwInfo').textContent='大きすぎます。縮尺か解像度を下げてください。';return}
+  const name=($('#fname').textContent.split('　')[0].replace(/\.[^.]+$/,'')||'model')+`_図面_S1-${den}_${dpi}dpi`;
+  busy(true,'図面用の画像を作成中…',0,name);await tick();
+  try{
+    const cv=await renderFace({ctr:e.c,right,up,d,x0,x1,y0,y1,res:rr,clip:false,secCol:'#000',asScreen:true},p=>busy(true,'図面用の画像を作成中…',p*0.8,name));
+    const W=cv.width,H=cv.height,paperMm=25.4/dpi,barH=Math.round(12/paperMm),out=document.createElement('canvas');out.width=W;out.height=H+barH;const g=out.getContext('2d');
+    if($('#dwBg').value!=='none'){g.fillStyle=$('#dwBg').value;g.fillRect(0,0,W,H+barH)}
+    if($('#dwImg').checked)g.drawImage(cv,0,0);
+    if($('#dwLine').checked){busy(true,'輪郭線を描いています…',0.85,name);await tick();g.drawImage(outlineCv(cv,Math.max(1,Math.round(0.3/paperMm))),0,0)}
+    // スケールバー
+    const bar=niceBar((x1-x0)*0.5),bw=bar/rr,bx=Math.round(4/paperMm),by=H+Math.round(4/paperMm),bh=Math.max(2,Math.round(1.2/paperMm));
+    g.fillStyle='#000';g.strokeStyle='#000';g.lineWidth=Math.max(1,Math.round(0.2/paperMm));g.fillRect(bx,by,bw/2,bh);g.strokeRect(bx,by,bw,bh);
+    g.font=`${Math.round(3/paperMm)}px sans-serif`;g.textBaseline='top';const lab=bar<0.1?`${Math.round(bar*1000)}mm`:bar<1?`${Math.round(bar*100)}cm`:`${bar}m`;
+    g.fillText('0',bx,by+bh+2);g.fillText(lab,bx+bw-g.measureText(lab).width/2,by+bh+2);g.fillText(`S=1/${den}`,bx+bw+Math.round(6/paperMm),by);
+    busy(true,'保存しています…',0.95,name);await tick();
+    const bytes=pngDpi(await toBytes(out),dpi);
+    if(kind==='png')save(new Blob([bytes],{type:'image/png'}),name+'.png');
+    else{let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+      const wmm=(W*paperMm).toFixed(2),hmm=((H+barH)*paperMm).toFixed(2);
+      const svg=`<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${wmm}mm" height="${hmm}mm" viewBox="0 0 ${wmm} ${hmm}">\n<image x="0" y="0" width="${wmm}" height="${hmm}" xlink:href="data:image/png;base64,${btoa(s)}"/>\n</svg>`;
+      save(new Blob([svg],{type:'image/svg+xml'}),name+'.svg')}
+    busy(false);$('#dwInfo').textContent=`${name}.${kind} を書き出しました（紙の上で ${(W*paperMm).toFixed(0)}×${((H+barH)*paperMm).toFixed(0)}mm）`;
+  }catch(err){busy(false);console.error(err);$('#dwInfo').textContent='書き出せませんでした：'+(err&&err.message||err)}
+}
+$('#dwPng').onclick=()=>dwExport('png');$('#dwSvg').onclick=()=>dwExport('svg');
+document.querySelectorAll('[data-dv]').forEach(b=>b.onclick=()=>{setView(b.dataset.dv);setTimeout(dwUpdate,50)});
+
+// ---------- フォルダの読み込み ----------
+async function entryFiles(ent,out){if(ent.isFile){out.push(await new Promise((ok,ng)=>ent.file(ok,ng)));return}
+  if(ent.isDirectory){const rd=ent.createReader();for(;;){const list=await new Promise((ok,ng)=>rd.readEntries(ok,ng));if(!list.length)break;for(const c of list)await entryFiles(c,out)}}}
+function pickModel(files){ // フォルダに複数のモデルがあるときは選んでもらう
+  const ms=files.filter(f=>/\.(obj|stl|las|laz)$/i.test(f.name));if(ms.length<=1)return openFiles(files);
+  const M=$('#meas');M.hidden=false;M.innerHTML='<h2>どれを開きますか？</h2><div class="pick"></div>';const box=M.querySelector('.pick');
+  ms.sort((a,b)=>a.name.localeCompare(b.name,'ja')).forEach(f=>{const b=document.createElement('button');b.textContent=`${f.name}（${(f.size/1048576).toFixed(1)}MB）`;
+    b.onclick=()=>{M.hidden=true;const stem=f.name.replace(/\.[^.]+$/,'').toLowerCase();
+      // 選んだモデル＋MTL・画像（同じ名前のMTLを優先、なければ全部）
+      let mt=files.filter(x=>/\.mtl$/i.test(x.name)&&x.name.replace(/\.[^.]+$/,'').toLowerCase()===stem);if(!mt.length)mt=files.filter(x=>/\.mtl$/i.test(x.name));
+      openFiles([f,...(/\.(obj)$/i.test(f.name)?[...mt,...files.filter(x=>/\.(jpe?g|png|webp|bmp)$/i.test(x.name))]:[])])};box.appendChild(b)})}
+$('#folder').onchange=e=>{pickModel([...e.target.files]);e.target.value=''};
+if(!('webkitdirectory' in document.createElement('input'))||!matchMedia('(pointer:fine)').matches)$('#folderL').hidden=true;
+
 // ---------- open files ----------
 async function openFiles(list){
   const files=[...list];if(!files.length)return;lastFiles=files;
@@ -2548,7 +2670,9 @@ $('#file').onchange=e=>{openFiles(e.target.files);e.target.value=''};
 $('#maxpts').onchange=()=>{if(lastFiles&&lastFiles.some(f=>/\.la[sz]$/i.test(f.name)))openFiles(lastFiles)};
 stage.addEventListener('dragover',e=>{e.preventDefault();$('#drop').classList.add('on')});
 stage.addEventListener('dragleave',()=>$('#drop').classList.remove('on'));
-stage.addEventListener('drop',e=>{e.preventDefault();$('#drop').classList.remove('on');openFiles(e.dataTransfer.files)});
+stage.addEventListener('drop',async e=>{e.preventDefault();$('#drop').classList.remove('on');
+  const ents=[...(e.dataTransfer.items||[])].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+  if(ents.some(x=>x.isDirectory)){const out=[];busy(true,'フォルダを読んでいます…',0);try{for(const x of ents)await entryFiles(x,out)}finally{busy(false)}pickModel(out)}else pickModel([...e.dataTransfer.files])});
 $('#helpBtn').onclick=()=>$('#help').hidden=false;$('#helpClose').onclick=()=>$('#help').hidden=true;
 
 // ---------- sample: 土坑と溝のある調査区 ----------
