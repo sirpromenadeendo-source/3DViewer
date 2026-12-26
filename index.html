@@ -105,7 +105,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
 
 <div id="app">
   <header>
-    <h1>3D<b>.</b>view</h1><span class="lab">v2026.12.26b</span>
+    <h1>3D<b>.</b>view</h1><span class="lab">v2026.12.26c</span>
     <div id="fname">サンプル点群</div>
     <button id="helpBtn" aria-label="使い方">？</button>
     <label class="btn primary" for="file">ファイルを開く<input id="file" type="file" multiple hidden></label>
@@ -1933,8 +1933,11 @@ $('#upax').onclick=()=>{setUp(!cur.zUp);setView('fit')};
 function modeUI(){const p=cur&&cur.kind==='pts';$('#gColor').hidden=!p;$('#gSize').hidden=!p;$('#gMesh').hidden=p;legend()}
 
 // ---------- info ----------
-function showInfo(){const I=$('#info');if(!cur){I.innerHTML='';return}I.innerHTML='<h2>データ情報</h2><dl>'+Object.entries(cur.meta).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')+'</dl>'}
-$('#infoBtn').onclick=e=>{const b=e.currentTarget,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);$('#info').hidden=!on};
+function texInfo(){if(!cur||cur.kind!=='mesh')return {};const seen=new Set(),out=[];const gl=renderer.getContext(),mx=renderer.capabilities.maxTextureSize;
+  cur.mesh.traverse(o=>{const m=o.userData&&o.userData.lit;const t=m&&m.map;if(!t||seen.has(t))return;seen.add(t);const i=t.image;if(i&&i.width)out.push(`${i.width}×${i.height}`+(Math.max(i.width,i.height)>mx?'（上限超え→縮小）':''))});
+  const r={};if(out.length)r['元のテクスチャ']=out.join(', ');r['GPUの上限']=`${mx}px（WebGL${renderer.capabilities.isWebGL2?2:1}）`;r['描画の細かさ']=`×${renderer.getPixelRatio().toFixed(2)}`;return r}
+function showInfo(){const I=$('#info');if(!cur){I.innerHTML='';return}I.innerHTML='<h2>データ情報</h2><dl>'+Object.entries({...cur.meta,...texInfo()}).map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')+'</dl>'}
+$('#infoBtn').onclick=e=>{const b=e.currentTarget,on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',on);$('#info').hidden=!on;if(on)showInfo()};
 
 // ---------- measure ----------
 let measOn=false,picks=[];const mg=new THREE.Group();scene.add(mg);
