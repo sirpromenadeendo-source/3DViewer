@@ -2069,7 +2069,7 @@ function orthoRender(K,x0,x1,y0,y1,W,H,front,back,ps){
   const keep={clip:[],size:cur.kind==='pts'?cur.obj.material.size:0,mats:[]};
   eachMat(m=>{keep.clip.push([m,m.clippingPlanes]);m.clippingPlanes=null;m.needsUpdate=true});
   if(cur.kind==='pts')cur.obj.material.size=ps/renderer.getPixelRatio();
-  else if(cur.textured&&!asScreen)cur.mesh.traverse(o=>{if(o.isMesh){keep.mats.push([o,o.material]);o.material=o.userData.flat}});
+  else if(cur.textured)cur.mesh.traverse(o=>{if(o.isMesh){keep.mats.push([o,o.material]);o.material=o.userData.flat}});
   const vis=[secG.visible,mg.visible];secG.visible=mg.visible=false;
   const cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha();
   renderer.setRenderTarget(rt);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(scene,oc);
@@ -2498,7 +2498,7 @@ async function renderFace(V,prog){
   eachMat(m=>{keep.clip.push([m,m.clippingPlanes]);m.clippingPlanes=plane?[plane]:null;if(plane&&m.side!==THREE.BackSide){keep.side.push([m,m.side]);m.side=THREE.FrontSide}m.needsUpdate=true});
   const backs=[];if(cur.kind==='mesh')cur.backs.traverse(o=>{if(o.userData.back){backs.push(o);o.material.color.set(secCol);o.material.clippingPlanes=plane?[plane]:null;o.material.needsUpdate=true}});
   if(cur.kind==='pts')cur.obj.material.size=2*SS/renderer.getPixelRatio();
-  else if(cur.textured)cur.mesh.traverse(o=>{if(o.isMesh&&!o.userData.back){keep.mats.push([o,o.material]);o.material=o.userData.flat;if(plane){o.material.clippingPlanes=[plane];o.material.side=THREE.FrontSide;o.material.needsUpdate=true}}});
+  else if(cur.textured&&!asScreen)cur.mesh.traverse(o=>{if(o.isMesh&&!o.userData.back){keep.mats.push([o,o.material]);o.material=o.userData.flat;if(plane){o.material.clippingPlanes=[plane];o.material.side=THREE.FrontSide;o.material.needsUpdate=true}}});
   const vis=[secG.visible,mg.visible];secG.visible=mg.visible=false;
   // 光：左上手前から（実測図の慣例）
   const hemi=scene.children.find(o=>o.isHemisphereLight),hI=hemi?hemi.intensity:0;if(hemi&&!asScreen)hemi.intensity=0;const AM=new THREE.AmbientLight(0xffffff,asScreen?0:0.42);scene.add(AM);
