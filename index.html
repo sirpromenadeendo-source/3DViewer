@@ -55,19 +55,23 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
 #toast{position:absolute;left:50%;top:12px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);display:flex;gap:10px;align-items:center;background:var(--ice);color:var(--ink);border-radius:12px;padding:6px 6px 6px 14px;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.3);z-index:5}
 #toast button{background:var(--ink);color:var(--ice);border-color:var(--ink);min-height:36px}
 #fm{position:absolute;inset:0;z-index:3}
-.fmv{position:absolute;width:50%;height:50%;touch-action:none;outline:1px solid rgba(223,241,247,.35);cursor:grab;background:
-  linear-gradient(to bottom,transparent calc(50% - .5px),rgba(255,46,126,.85) calc(50% - .5px),rgba(255,46,126,.85) calc(50% + .5px),transparent calc(50% + .5px)),
-  linear-gradient(to right,transparent calc(50% - .5px),rgba(255,46,126,.85) calc(50% - .5px),rgba(255,46,126,.85) calc(50% + .5px),transparent calc(50% + .5px)),
-  repeating-linear-gradient(to bottom,transparent 0 calc(10% - 1px),rgba(223,241,247,.22) calc(10% - 1px) 10%),
-  repeating-linear-gradient(to right,transparent 0 calc(10% - 1px),rgba(223,241,247,.22) calc(10% - 1px) 10%)}
-.fmv span{position:absolute;left:8px;top:6px;font:600 13px Inter,sans-serif;background:rgba(6,34,46,.8);padding:3px 8px;border-radius:6px;pointer-events:none}
-.fmc{position:absolute;left:50%;top:0;width:50%;height:50%;overflow:auto;padding:10px 12px;background:var(--ink);border-left:1px solid var(--ink3);border-bottom:1px solid var(--ink3)}
+.fmv{position:absolute;width:50%;height:50%;touch-action:none;outline:1px solid rgba(223,241,247,.35);cursor:grab}
+#fmOv{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.fmv>span{position:absolute;left:8px;top:6px;font:600 13px Inter,sans-serif;background:rgba(6,34,46,.8);padding:3px 8px;border-radius:6px;pointer-events:none}
+.fmpad{position:absolute;right:8px;bottom:8px;display:grid;grid-template-columns:repeat(3,40px);gap:3px}
+.fmpad button{min-height:38px;padding:0;justify-content:center;font-size:16px;background:rgba(12,50,66,.88)}
+.fmc{position:absolute;left:50%;top:0;width:50%;height:50%;overflow:auto;padding:10px 12px;background:var(--ink);border-left:1px solid var(--ink3);border-bottom:1px solid var(--ink3);touch-action:pan-y}
 .fmc h2{font:700 17px/1.1 "Space Grotesk",Inter,sans-serif;margin:0 0 4px}
 .fmc p{margin:0 0 6px;color:var(--mute);font-size:12px}
 .fmrow{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:6px 0}
-.fmrow button{min-height:36px;padding:0 8px;font-size:13px}
-.fml{width:6.2em;font-size:13px;line-height:1.1}.fml small{display:block;color:var(--mute);font-size:11px}
-.fmrow b{width:4.2em;text-align:right;font-variant-numeric:tabular-nums;font-size:14px;color:var(--pink)}
+.fmrow button,.fmrow .btn{min-height:36px;padding:0 8px;font-size:13px}
+.fmrow select{min-height:36px;font-size:14px}
+.fmrow input[type=text]{font:500 15px Inter,sans-serif;color:var(--ice);background:var(--ink2);border:1px solid var(--ink3);border-radius:8px;min-height:34px;padding:0 6px;width:7em}
+.fmrow .lab{display:flex;align-items:center;gap:4px}
+.fml{font-size:13px;margin-right:4px}
+.fmread{font-size:13px;gap:12px;font-variant-numeric:tabular-nums}.fmread b{color:var(--pink)}
+.fmstat{color:#ffd24a!important;font-size:13px!important}
+.fmx{border:1px solid var(--ink3);border-radius:10px;padding:4px 8px;margin:6px 0}.fmx summary{cursor:pointer;font-weight:600;font-size:13px;min-height:32px;display:flex;align-items:center}
 .fmnote{margin-top:6px!important}
 #sample{position:absolute;right:max(12px,var(--safe-r));bottom:12px;font-size:12px;color:var(--mute);background:rgba(6,34,46,.7);padding:6px 10px;border-radius:8px}
 #help{position:absolute;inset:0;display:grid;place-items:center;background:rgba(3,18,25,.7);padding:16px}
@@ -113,18 +117,32 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
     <div id="meas" class="card" hidden></div>
     <div id="sample">サンプル：自動生成した土坑と溝の点群</div>
     <div id="fm" hidden>
-      <div class="fmv" style="left:0;top:0"><span>上（下側が正面）</span></div>
-      <div class="fmv" style="left:0;top:50%"><span>正面</span></div>
-      <div class="fmv" style="left:50%;top:50%"><span>右側面</span></div>
+      <canvas id="fmOv"></canvas>
+      <div class="fmv" style="left:0;top:0"><span>上（下側が正面）</span><div class="fmpad" data-k="top"><button data-a="cw" aria-label="時計回りに回す">⟳</button><button data-a="up" aria-label="上へ">▲</button><button data-a="ccw" aria-label="反時計回りに回す">⟲</button><button data-a="left" aria-label="左へ">◀</button><button data-a="down" aria-label="下へ">▼</button><button data-a="right" aria-label="右へ">▶</button></div></div>
+      <div class="fmv" style="left:0;top:50%"><span>正面</span><div class="fmpad" data-k="front"><button data-a="cw" aria-label="時計回りに回す">⟳</button><button data-a="up" aria-label="上へ">▲</button><button data-a="ccw" aria-label="反時計回りに回す">⟲</button><button data-a="left" aria-label="左へ">◀</button><button data-a="down" aria-label="下へ">▼</button><button data-a="right" aria-label="右へ">▶</button></div></div>
+      <div class="fmv" style="left:50%;top:50%"><span>右側面</span><div class="fmpad" data-k="side"><button data-a="cw" aria-label="時計回りに回す">⟳</button><button data-a="up" aria-label="上へ">▲</button><button data-a="ccw" aria-label="反時計回りに回す">⟲</button><button data-a="left" aria-label="左へ">◀</button><button data-a="down" aria-label="下へ">▼</button><button data-a="right" aria-label="右へ">▶</button></div></div>
       <div class="fmc">
-        <h2>正面設定</h2>
-        <p>3つの図を見ながら向きを決めます。図の上をドラッグすると、その図の中で回せます（2本指で移動・拡大）。</p>
-        <div class="fmrow"><span class="fml">向き<small>上の図</small></span><b id="fmYaw"></b><button data-fm="yaw:-10">⟲10</button><button data-fm="yaw:-1">⟲1</button><button data-fm="yaw:-0.1">⟲.1</button><button data-fm="yaw:0.1">⟳.1</button><button data-fm="yaw:1">⟳1</button><button data-fm="yaw:10">⟳10</button></div>
-        <div class="fmrow"><span class="fml">左右傾き<small>正面の図</small></span><b id="fmRoll"></b><button data-fm="roll:-5">⟲5</button><button data-fm="roll:-1">⟲1</button><button data-fm="roll:-0.1">⟲.1</button><button data-fm="roll:0.1">⟳.1</button><button data-fm="roll:1">⟳1</button><button data-fm="roll:5">⟳5</button></div>
-        <div class="fmrow"><span class="fml">前後傾き<small>右側面の図</small></span><b id="fmPitch"></b><button data-fm="pitch:-5">⟲5</button><button data-fm="pitch:-1">⟲1</button><button data-fm="pitch:-0.1">⟲.1</button><button data-fm="pitch:0.1">⟳.1</button><button data-fm="pitch:1">⟳1</button><button data-fm="pitch:5">⟳5</button></div>
-        <div class="fmrow"><button id="fmLevel">傾きをなくす（Zを上に）</button><button id="fmFromView">今の3D視点から</button><button id="fmFit">全体表示</button></div>
-        <div class="fmrow"><button id="fmSave" class="primary">この向きを正面に保存</button><button id="fmCancel">やめる</button></div>
-        <p class="fmnote">角度は向き＝データの北（+Y）から、傾き＝データのZ軸からの値です。</p>
+        <h2>正面・原点設定</h2>
+        <p>各図の右下のボタンで、見た目どおりに移動・回転します（Shift＝0.1、Alt＝10、Ctrl＝50mm・90°）。図をなぞって回転、2本指で移動・拡大。</p>
+        <div class="fmrow"><span class="fml">刻み</span><button data-stm="0.0001">0.1</button><button data-stm="0.001" aria-pressed="true">1</button><button data-stm="0.01">10</button><button data-stm="0.05">50</button><span class="lab">mm</span>
+          <button data-str="0.1">0.1</button><button data-str="1" aria-pressed="true">1</button><button data-str="10">10</button><button data-str="90">90</button><span class="lab">°</span></div>
+        <div class="fmrow fmread"><span>向き <b id="fmYaw"></b></span><span>左右傾き <b id="fmRoll"></b></span><span>前後傾き <b id="fmPitch"></b></span></div>
+        <div class="fmrow fmread"><span id="fmDims"></span></div>
+        <div class="fmrow"><button id="fm3a">3点合わせ</button><button id="fm3b">3点合わせ2</button><button id="fmLevel">傾きをなくす</button><button id="fmFromView">今の3D視点から</button><button id="fmCenter">原点を中央に</button><button id="fmFit">全体表示</button></div>
+        <p id="fmStat" class="fmstat" hidden></p>
+        <div class="fmrow"><button id="fmCirc" aria-pressed="true">同心円</button><button id="fmRule" aria-pressed="true">目盛</button>
+          <button id="fmTxtSave">位置を保存（txt）</button><label class="btn" for="fmTxtLoad">位置を読込（ib3D）<input id="fmTxtLoad" type="file" accept=".txt,text/plain" hidden></label></div>
+        <details class="fmx" open><summary>12面の書き出し（ib3D 形式）</summary>
+          <div class="fmrow"><label class="lab">名前 <input id="fmName" type="text" size="10"></label><label class="lab">付ける文字 <input id="fmSuffix" type="text" size="3" placeholder="d など"></label></div>
+          <div class="fmrow"><label class="lab">画像の大きさ <select id="fxSize"><option value="100">100mm</option><option value="150">150mm</option><option value="200">200mm</option><option value="300" selected>300mm</option><option value="400">400mm</option><option value="600">600mm</option><option value="auto">遺物に合わせる</option></select></label>
+            <label class="lab">解像度 <select id="fxRes"><option value="0.05">0.05mm/px</option><option value="0.1" selected>0.1mm/px</option><option value="0.2">0.2mm/px</option><option value="0.5">0.5mm/px</option></select></label></div>
+          <div class="fmrow"><label class="lab">背景 <select id="fxBg"><option value="none" selected>透明</option><option value="#ffffff">白</option><option value="#cccccc">グレー</option></select></label>
+            <label class="lab">断面 <select id="fxSec"><option value="#00ff7f" selected>緑</option><option value="#e8003d">赤</option><option value="#ffc400">黄</option><option value="#0070ff">青</option><option value="#000000">黒</option></select></label>
+            <label class="lab"><input id="fxLines" type="checkbox" checked> 中心線・50mm線</label><label class="lab"><input id="fxMirror" type="checkbox"> 右断を反転</label></div>
+          <div class="fmrow"><button id="fmExport" class="primary">12面を書き出す（ZIP）</button></div>
+        </details>
+        <div class="fmrow"><button id="fmSave" class="primary">この向きと原点を保存</button><button id="fmCancel">やめる</button></div>
+        <p class="fmnote">向き＝データの北（+Y）から、傾き＝データのZ軸からの角度です。OBJはm、STLはmmのデータとして扱います。</p>
       </div>
     </div>
     <div id="toast" hidden></div>
@@ -133,11 +151,11 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
     <div id="help" hidden><div class="card">
       <h2>使い方</h2>
       <ul>
-        <li><b>OBJ</b>：.obj と、あれば .mtl とテクスチャ画像（.jpg / .png）を<b>まとめて選択</b>して開きます。</li>
+        <li><b>OBJ</b>：.obj と、あれば .mtl とテクスチャ画像（.jpg / .png）を<b>まとめて選択</b>して開きます。<b>STL</b>（3Dスキャナ、mm単位）も開けます。</li>
         <li><b>点群</b>：.laz / .las を1つ選びます。ファイルは必要な部分だけ少しずつ読むので、数GBのファイルでも開けます。表示する点は「最大点数」まで均等に間引きます。</li>
         <li>1本指でドラッグ：全方向に回転（下からも見られます）　2本指：移動・拡大縮小</li>
         <li>向きが分からなくなったら「全体」「上」「正面」「側面」で戻せます。</li>
-        <li><b>「正面設定」</b>を押すと、上・正面・右側面の3つの図を並べた画面になります。図の上をドラッグするとその図の中で回り、ボタンで「向き」「左右傾き」「前後傾き」を細かく直せます。決まったら「この向きを正面に保存」。側面・上・全体・断面もこの正面に合わせて変わり、ファイルごとに保存されます。</li>
+        <li><b>「正面設定」</b>で、上・正面・右側面の3図を見ながら向きと<b>原点</b>を決めます（ib3D と同じ考え方）。各図の右下のボタンで見た目どおりに移動・回転、同心円と目盛で芯を合わせます。「3点合わせ」は口縁などの3点を水平にして、3点を通る円の中心を原点にします。「12面を書き出す」で上下左右前後と各断面（原点を通る面）の実寸画像をZIPにまとめて保存します。位置はib3Dと同じtxtで保存・読込できます。</li>
         <li><b>断面</b>を押すと上から見た図になります。断面線の始点と終点をタップすると、2点を結んだ線で鉛直（保存した正面の上方向）に切り、<b>切った面の「厚さ」分だけ</b>を正面側から見たオルソ画像にします。メッシュは切り口が細くなるため、交線を「断面線」として重ねて描きます。切った面は「断面の色」（初期値は赤）で塗り、その奥は「見通し」として元の色のまま描きます（初期値は全部。「なし」も選べます）。「全画面」で断面の画像を画面いっぱいに表示できます。「上から見る」で平面図に切り替え、赤い始点・終点と白い中央の点をドラッグして位置を調整できます。解像度は「モデルと同じ」が初期値です。PNGまたは縮尺付きSVG（断面線は線データ）で保存できます。</li>
         <li><b>計測</b>をオンにして2点をタップすると、斜距離・水平距離・比高と座標を表示します。</li>
         <li>色分けは RGB・標高・反射強度・分類から選べます（点群のみ）。</li>
@@ -1843,12 +1861,24 @@ function parseObjFast(buf,prog){
   return{offset:off||[0,0,0],groups:out,verts:nv,tris,mtllib};
 }
 
+// STL（バイナリ／アスキー）。単位は mm として m に直す（ib3D と同じ扱い）
+function parseStl(buf,scale=0.001){
+  const dv=new DataView(buf),n=buf.byteLength>=84?dv.getUint32(80,true):0;let pos,off=null,tris=0;
+  if(n&&84+n*50===buf.byteLength){pos=new Float32Array(n*9);
+    for(let t=0;t<n;t++){const b=84+t*50+12;for(let v=0;v<3;v++){const x=dv.getFloat32(b+v*12,true)*scale,y=dv.getFloat32(b+v*12+4,true)*scale,z=dv.getFloat32(b+v*12+8,true)*scale;
+      if(!off)off=[x,y,z];const k=t*9+v*3;pos[k]=x-off[0];pos[k+1]=y-off[1];pos[k+2]=z-off[2]}}tris=n}
+  else{const txt=new TextDecoder().decode(buf),re=/vertex\s+(\S+)\s+(\S+)\s+(\S+)/g;const a=[];let m;
+    while((m=re.exec(txt))){const x=+m[1]*scale,y=+m[2]*scale,z=+m[3]*scale;if(!off)off=[x,y,z];a.push(x-off[0],y-off[1],z-off[2])}
+    if(!a.length)throw new Error('STLの形式を読み取れませんでした');pos=new Float32Array(a.length-a.length%9);pos.set(a.slice(0,pos.length));tris=pos.length/9}
+  return{offset:off||[0,0,0],groups:[{mtl:'',pos,uv:null,nrm:null,col:null}],verts:tris*3,tris,mtllib:[]};
+}
 const base=u=>decodeURIComponent(String(u).split(/[\\/]/).pop()).toLowerCase();
 const readText=f=>f.text();
 async function loadObj(files){
-  const objF=files.find(f=>/\.obj$/i.test(f.name));const mtlF=files.filter(f=>/\.mtl$/i.test(f.name));
+  const isStl=!files.some(f=>/\.obj$/i.test(f.name));
+  const objF=files.find(f=>/\.(obj|stl)$/i.test(f.name));const mtlF=isStl?[]:files.filter(f=>/\.mtl$/i.test(f.name));
   const urls={};files.forEach(f=>{if(/\.(jpe?g|png|webp|bmp|gif)$/i.test(f.name))urls[f.name.toLowerCase()]=URL.createObjectURL(f)});
-  busy(true,'OBJを読み込み中…',0.1,objF.name);await tick();
+  busy(true,(isStl?'STL':'OBJ')+'を読み込み中…',0.1,objF.name);await tick();
   const mgr=new THREE.LoadingManager();mgr.setURLModifier(u=>urls[base(u)]||u);
   const missing=new Set();
   const raw=await objF.arrayBuffer();
@@ -1859,10 +1889,10 @@ async function loadObj(files){
     mtext.replace(/^\s*map_\w+\s+(?:-\S+\s+\S+\s+)*(.+)$/gim,(_,p)=>{if(!urls[base(p.trim())])missing.add(p.trim().split(/[\\/]/).pop());return _});
     mats=ml.parse(mtext,'');mats.preload();
   }
-  busy(true,'OBJを解析中…',0.2,`${(objF.size/1048576).toFixed(1)} MB`);await tick();
-  const R=parseObjFast(raw);
+  busy(true,(isStl?'STL':'OBJ')+'を解析中…',0.2,`${(objF.size/1048576).toFixed(1)} MB`);await tick();
+  const R=isStl?parseStl(raw):parseObjFast(raw);
   busy(true,'表示を準備中…',0.9);await tick();
-  const obj=new THREE.Group();let textured=false;
+  const obj=new THREE.Group();let textured=false;const backs=[];
   for(const g of R.groups){
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(g.pos,3));
     if(g.uv)geo.setAttribute('uv',new THREE.BufferAttribute(g.uv,2));
@@ -1870,20 +1900,23 @@ async function loadObj(files){
     if(g.nrm)geo.setAttribute('normal',new THREE.BufferAttribute(g.nrm,3));else geo.computeVertexNormals();
     const hasVC=!!g.col;let m=mats&&g.mtl?mats.create(g.mtl):null;
     if(m){m.side=THREE.DoubleSide;if(m.map)textured=true;if(hasVC)m.vertexColors=true}
-    else m=new THREE.MeshStandardMaterial({color:hasVC?0xffffff:0xd9cfc0,vertexColors:hasVC,roughness:.9,metalness:0,side:THREE.DoubleSide});
+    else m=new THREE.MeshStandardMaterial({color:hasVC?0xffffff:isStl?0xdeb887:0xd9cfc0,vertexColors:hasVC,roughness:.9,metalness:0,side:THREE.DoubleSide});
     const o=new THREE.Mesh(geo,m);o.userData.lit=m;
     const flat=new THREE.MeshBasicMaterial({map:m.map||null,color:m.map?0xffffff:(m.color||new THREE.Color(0xd9cfc0)),vertexColors:hasVC,side:THREE.DoubleSide});
     o.userData.alt=flat;o.userData.flat=flat;obj.add(o);
+    // 断面を塗るための裏面（書き出し用カメラだけが見るレイヤー1）
+    const bk=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0x00ff7f,side:THREE.BackSide}));bk.userData.back=true;bk.layers.set(1);bk.raycast=()=>{};backs.push(bk);
   }
   clearScene();
   const box=new THREE.Box3().setFromObject(obj);const c=box.getCenter(new THREE.Vector3()),sz=box.getSize(new THREE.Vector3());
   const O=new THREE.Vector3(...R.offset);
   obj.position.set(-c.x,-c.y,-c.z);
   const inner=new THREE.Group();inner.add(obj);outer.add(inner);
-  const zUp=sz.z<=sz.y; // 一番薄い軸を高さとみなす
+  const bkG=new THREE.Group();bkG.position.copy(obj.position);backs.forEach(b=>bkG.add(b));inner.add(bkG);
+  const zUp=isStl||sz.z<=sz.y; // 一番薄い軸を高さとみなす（STLはZが上）
   const mn=box.min.clone().add(O),mx=box.max.clone().add(O);
-  cur={kind:'mesh',obj:inner,mesh:obj,offset:c.clone().add(O),textured,zUp,
-    meta:{種類:'OBJ',頂点数:R.verts.toLocaleString(),三角形数:R.tris.toLocaleString(),'X 範囲':`${fmt(mn.x)} 〜 ${fmt(mx.x)}`,'Y 範囲':`${fmt(mn.y)} 〜 ${fmt(mx.y)}`,'Z 範囲':`${fmt(mn.z)} 〜 ${fmt(mx.z)}`,大きさ:`${fmt(sz.x,2)} × ${fmt(sz.y,2)} × ${fmt(sz.z,2)}`,テクスチャ:textured?'あり':(mtlF.length?'なし':'MTLなし')}};
+  cur={kind:'mesh',obj:inner,mesh:obj,backs:bkG,offset:c.clone().add(O),textured,zUp,
+    meta:{種類:isStl?'STL（mm）':'OBJ',頂点数:R.verts.toLocaleString(),三角形数:R.tris.toLocaleString(),'X 範囲':`${fmt(mn.x)} 〜 ${fmt(mx.x)}`,'Y 範囲':`${fmt(mn.y)} 〜 ${fmt(mx.y)}`,'Z 範囲':`${fmt(mn.z)} 〜 ${fmt(mx.z)}`,大きさ:`${fmt(sz.x,2)} × ${fmt(sz.y,2)} × ${fmt(sz.z,2)}`,テクスチャ:textured?'あり':(mtlF.length?'なし':'MTLなし')}};
   if(missing.size)cur.meta['見つからない画像']=[...missing].join(', ');
   setShade(!textured);setUp(zUp);modeUI();setView('fit');showInfo();busy(false);
 }
@@ -2218,80 +2251,282 @@ $('#secSvg').onclick=()=>{const O=SEC.O;if(!O)return;const S=+$('#secScale').val
   o.push('</svg>');
   save(new Blob([o.join('\n')],{type:'image/svg+xml'}),`${baseName()}_S${S}.svg`)};
 
-// ---------- 正面設定モード（上・正面・右側面を同時に見ながら向きを決める） ----------
-const FM={on:false,F:null,U:null,R:null,c:null,zoom:1,cams:null};
+// ---------- 正面・原点設定モード（ib3D 相当：上・正面・右側面の3図で向きと原点を決め、12面を書き出す） ----------
+const FM={on:false,F:null,U:null,R:null,O:null,rad:1,zoom:1,pan:{top:[0,0],front:[0,0],side:[0,0]},step:{m:0.001,r:1},pick:null,show:{circ:true,rule:true},dims:null};
 const fmCells=()=>{const w=stage.clientWidth,h=stage.clientHeight,w2=Math.floor(w/2),h2=Math.floor(h/2);
   // 第三角法: 左上=上, 左下=正面, 右下=右側面, 右上=操作
   return{top:{x:0,y:0,w:w2,h:h2},front:{x:0,y:h2,w:w2,h:h-h2},side:{x:w2,y:h2,w:w-w2,h:h-h2}}};
-function fmOrtho(F,U,R){FM.F=F.normalize();FM.U=U.addScaledVector(FM.F,-U.dot(FM.F)).normalize();FM.R=new THREE.Vector3().crossVectors(FM.U,FM.F).normalize()}
-function fmViews(){ // 各図のカメラ: 見る向き(カメラ側), 画面の上
+function fmOrtho(F,U){FM.F=F.normalize();FM.U=U.addScaledVector(FM.F,-U.dot(FM.F)).normalize();FM.R=new THREE.Vector3().crossVectors(FM.U,FM.F).normalize()}
+function fmViews(){ // 各図: d=カメラ側の向き, u=画面の上
   return{front:{d:FM.F,u:FM.U,axis:FM.F},top:{d:FM.U,u:FM.F.clone().negate(),axis:FM.U},side:{d:FM.R,u:FM.U,axis:FM.R}}}
+const dataToWorld=v=>{cur.obj.updateMatrixWorld(true);return cur.obj.localToWorld(v.clone().sub(cur.offset))};
+function fmRadius(){const b=bounds().b;let m=0;for(let k=0;k<8;k++)m=Math.max(m,new THREE.Vector3(k&1?b.max.x:b.min.x,k&2?b.max.y:b.min.y,k&4?b.max.z:b.min.z).distanceTo(FM.O));return Math.max(m,1e-3)}
+// セルごとのカメラと、ワールド→画面の変換
+function fmCam(k){
+  const c=fmCells()[k],v=fmViews()[k],r=FM.rad*1.05/FM.zoom,asp=c.w/Math.max(c.h,1);
+  const right=new THREE.Vector3().crossVectors(v.u,v.d).normalize(),p=FM.pan[k];
+  const ctr=FM.O.clone().addScaledVector(right,p[0]).addScaledVector(v.u,p[1]);
+  const oc=new THREE.OrthographicCamera(-r*asp,r*asp,r,-r,r*0.01,r*40);
+  oc.position.copy(ctr).addScaledVector(v.d,r*20);oc.up.copy(v.u);oc.lookAt(ctr);oc.updateMatrixWorld();
+  const ppm=c.h/(2*r);
+  const toS=P=>{const q=P.clone().sub(ctr);return[c.x+c.w/2+q.dot(right)*ppm,c.y+c.h/2-q.dot(v.u)*ppm]};
+  return{c,v,oc,right,ctr,ppm,toS};
+}
 function fmRender(){
-  const C=fmCells(),V=fmViews(),{s}=bounds(),r=Math.max(s.radius,1e-3)*1.08/FM.zoom,H=stage.clientHeight;
+  const H=stage.clientHeight;
   renderer.setScissorTest(true);
   const vis=[secG.visible,mg.visible];secG.visible=mg.visible=false;
-  for(const k of ['top','front','side']){const c=C[k],v=V[k],asp=c.w/Math.max(c.h,1);
-    const oc=new THREE.OrthographicCamera(-r*asp,r*asp,r,-r,r*0.01,r*20);
-    oc.position.copy(FM.c).addScaledVector(v.d,r*6);oc.up.copy(v.u);oc.lookAt(FM.c);oc.updateMatrixWorld();
-    const y=H-c.y-c.h;renderer.setViewport(c.x,y,c.w,c.h);renderer.setScissor(c.x,y,c.w,c.h);renderer.render(scene,oc)}
+  const cams={};
+  for(const k of ['top','front','side']){const K=fmCam(k);cams[k]=K;const c=K.c,y=H-c.y-c.h;
+    renderer.setViewport(c.x,y,c.w,c.h);renderer.setScissor(c.x,y,c.w,c.h);renderer.render(scene,K.oc)}
   secG.visible=vis[0];mg.visible=vis[1];
   renderer.setScissorTest(false);renderer.setViewport(0,0,stage.clientWidth,stage.clientHeight);
-  fmInfo();
+  fmOverlay(cams);fmInfo();fmDimsLater();
+}
+// 同心円・目盛・中心線・選んだ点を重ねて描く
+const NICE=[0.0005,0.001,0.002,0.005,0.01,0.02,0.05,0.1,0.2,0.5,1,2,5,10,20,50,100];
+function fmOverlay(cams){
+  const ov=$('#fmOv'),d=Math.min(devicePixelRatio||1,2),W=stage.clientWidth,H=stage.clientHeight;
+  if(ov.width!==Math.round(W*d)||ov.height!==Math.round(H*d)){ov.width=Math.round(W*d);ov.height=Math.round(H*d)}
+  const g=ov.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,H);
+  for(const k in cams){const K=cams[k],c=K.c,ppm=K.ppm;g.save();g.beginPath();g.rect(c.x,c.y,c.w,c.h);g.clip();
+    const [ox,oy]=K.toS(FM.O);
+    const grid=NICE.find(s=>s*ppm>=14)||100,major=grid*5;
+    // 方眼（原点基準）
+    g.lineWidth=1;
+    for(const [s,col] of [[grid,'rgba(223,241,247,.10)'],[major,'rgba(223,241,247,.26)']]){g.strokeStyle=col;g.beginPath();
+      for(let x=ox-Math.floor((ox-c.x)/(s*ppm))*s*ppm;x<=c.x+c.w;x+=s*ppm){const X=Math.round(x)+.5;g.moveTo(X,c.y);g.lineTo(X,c.y+c.h)}
+      for(let y=oy-Math.floor((oy-c.y)/(s*ppm))*s*ppm;y<=c.y+c.h;y+=s*ppm){const Y=Math.round(y)+.5;g.moveTo(c.x,Y);g.lineTo(c.x+c.w,Y)}g.stroke()}
+    // 同心円（上の図、10mmごと・50mmごとに太く）
+    if(k==='top'&&FM.show.circ&&0.01*ppm>=4){const rmax=Math.hypot(Math.max(ox-c.x,c.x+c.w-ox),Math.max(oy-c.y,c.y+c.h-oy))/ppm;
+      for(let i=1;i*0.01<=rmax;i++){g.strokeStyle=i%5?'rgba(255,46,126,.45)':'rgba(255,46,126,.9)';g.lineWidth=i%5?1:1.5;g.beginPath();g.arc(ox,oy,i*0.01*ppm,0,Math.PI*2);g.stroke()}}
+    // 中心線
+    g.strokeStyle='rgba(255,46,126,.95)';g.lineWidth=1.2;g.beginPath();g.moveTo(c.x,oy);g.lineTo(c.x+c.w,oy);g.moveTo(ox,c.y);g.lineTo(ox,c.y+c.h);g.stroke();
+    // 目盛（1mm・5mm・10mm）と数値（mm）
+    if(FM.show.rule){const t=NICE.find(s=>s*ppm>=4&&s>=0.001)||1;g.strokeStyle='rgba(255,46,126,.95)';g.fillStyle='#ffd0e2';g.font='11px Inter,sans-serif';g.textAlign='center';g.textBaseline='top';
+      const lab=NICE.find(s=>s*ppm>=48)||100;
+      const n0=Math.ceil((c.x-ox)/(t*ppm)),n1=Math.floor((c.x+c.w-ox)/(t*ppm));g.beginPath();
+      for(let i=n0;i<=n1;i++){const x=ox+i*t*ppm,v=Math.round(i*t*1e4),L=v%(lab*1e4)===0?10:v%(t*10*1e4)===0?7:v%(t*5*1e4)===0?5:3;g.moveTo(x,oy);g.lineTo(x,oy+L);g.moveTo(x,oy);g.lineTo(x,oy-L)}
+      const m0=Math.ceil((c.y-oy)/(t*ppm)),m1=Math.floor((c.y+c.h-oy)/(t*ppm));
+      for(let i=m0;i<=m1;i++){const y=oy+i*t*ppm,v=Math.round(i*t*1e4),L=v%(lab*1e4)===0?10:v%(t*10*1e4)===0?7:v%(t*5*1e4)===0?5:3;g.moveTo(ox-L,y);g.lineTo(ox+L,y)}g.stroke();
+      for(let i=Math.ceil((c.x-ox)/(lab*ppm));i<=Math.floor((c.x+c.w-ox)/(lab*ppm));i++){if(!i)continue;g.fillText(String(Math.round(i*lab*1000)),ox+i*lab*ppm,oy+12)}
+      g.textAlign='left';g.textBaseline='middle';
+      for(let i=Math.ceil((c.y-oy)/(lab*ppm));i<=Math.floor((c.y+c.h-oy)/(lab*ppm));i++){if(!i)continue;g.fillText(String(-Math.round(i*lab*1000)),ox+12,oy+i*lab*ppm)}}
+    // 選んだ点
+    if(FM.pick)FM.pick.pts.forEach((P,i)=>{const [x,y]=K.toS(P);g.fillStyle='#ffd24a';g.beginPath();g.arc(x,y,5,0,7);g.fill();g.fillStyle='#06222e';g.font='700 10px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(i+1),x,y)});
+    g.restore()}
 }
 const deg=r=>r*180/Math.PI;
 function fmInfo(){const Z=new THREE.Vector3(0,0,1);
   $('#fmYaw').textContent=`${(((deg(Math.atan2(FM.F.x,-FM.F.y))%360)+360)%360).toFixed(1)}°`;
   $('#fmRoll').textContent=`${deg(Math.asin(Math.max(-1,Math.min(1,FM.R.dot(Z))))).toFixed(1)}°`;
   $('#fmPitch').textContent=`${deg(Math.asin(Math.max(-1,Math.min(1,FM.F.dot(Z))))).toFixed(1)}°`}
-// 図の軸（カメラ側を向く軸）まわりに回す。正の角度で、その図のモデルが時計回りに回る
+// モデルの点（ワールド座標）を間引いて順に渡す
+function fmEachPoint(fn,maxN=400000){
+  if(cur.kind==='pts'){const P=cur.data.pos,N=cur.data.n,st=Math.max(1,Math.floor(N/maxN)),e=cur.obj.matrixWorld.elements;
+    for(let i=0;i<N;i+=st){const x=P[i*3],y=P[i*3+1],z=P[i*3+2];fn(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14])}return}
+  let tot=0;cur.mesh.traverse(o=>{if(o.isMesh&&!o.userData.back)tot+=o.geometry.attributes.position.count});const st=Math.max(1,Math.floor(tot/maxN));
+  cur.mesh.updateMatrixWorld(true);
+  cur.mesh.traverse(o=>{if(!o.isMesh||o.userData.back)return;const P=o.geometry.attributes.position.array,e=o.matrixWorld.elements;
+    for(let i=0;i<P.length;i+=3*st){const x=P[i],y=P[i+1],z=P[i+2];fn(e[0]*x+e[4]*y+e[8]*z+e[12],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14])}});
+}
+// 向きをそろえた後の寸法と、原点からの範囲
+function fmExtent(ax){const O=FM.O,lo=ax.map(()=>Infinity),hi=ax.map(()=>-Infinity);
+  fmEachPoint((x,y,z)=>{const dx=x-O.x,dy=y-O.y,dz=z-O.z;for(let i=0;i<ax.length;i++){const a=ax[i],v=dx*a.x+dy*a.y+dz*a.z;if(v<lo[i])lo[i]=v;if(v>hi[i])hi[i]=v}});return{lo,hi}}
+let fmDimT=0;function fmDimsLater(){clearTimeout(fmDimT);fmDimT=setTimeout(()=>{if(!FM.on||!cur)return;const E=fmExtent([FM.U,FM.R,FM.F]);const mm=i=>((E.hi[i]-E.lo[i])*1000).toFixed(1);
+  $('#fmDims').textContent=`高さ ${mm(0)}　幅 ${mm(1)}　厚さ ${mm(2)} mm`},250)}
+// 回す（図の軸まわり、正で時計回り）・動かす（図の見た目の向き）
 function fmRot(axis,degs){const q=new THREE.Quaternion().setFromAxisAngle(axis.clone(),degs*Math.PI/180);const F=FM.F.clone().applyQuaternion(q),U=FM.U.clone().applyQuaternion(q);fmOrtho(F,U);req()}
+function fmMove(k,dx,dy){const v=fmViews()[k],right=new THREE.Vector3().crossVectors(v.u,v.d).normalize();FM.O.addScaledVector(right,-dx).addScaledVector(v.u,-dy);req()}
+function fmStep(e,kind){if(e&&e.shiftKey)return kind==='m'?0.0001:0.1;if(e&&e.altKey)return kind==='m'?0.01:10;if(e&&(e.ctrlKey||e.metaKey))return kind==='m'?0.05:90;return FM.step[kind]}
+document.querySelectorAll('.fmpad button').forEach(b=>{b.addEventListener('pointerdown',e=>e.stopPropagation());b.onclick=e=>{const k=b.closest('.fmpad').dataset.k,a=b.dataset.a,v=fmViews()[k];
+  const m=fmStep(e,'m'),r=fmStep(e,'r');
+  if(a==='cw')fmRot(v.axis,r);else if(a==='ccw')fmRot(v.axis,-r);else if(a==='up')fmMove(k,0,m);else if(a==='down')fmMove(k,0,-m);else if(a==='left')fmMove(k,-m,0);else fmMove(k,m,0)}});
+document.querySelectorAll('[data-stm]').forEach(b=>b.onclick=()=>{FM.step.m=+b.dataset.stm;document.querySelectorAll('[data-stm]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+document.querySelectorAll('[data-str]').forEach(b=>b.onclick=()=>{FM.step.r=+b.dataset.str;document.querySelectorAll('[data-str]').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('#fmCirc').onclick=e=>{FM.show.circ=!FM.show.circ;e.currentTarget.setAttribute('aria-pressed',FM.show.circ);req()};
+$('#fmRule').onclick=e=>{FM.show.rule=!FM.show.rule;e.currentTarget.setAttribute('aria-pressed',FM.show.rule);req()};
+function fmFit(){FM.rad=fmRadius();FM.zoom=1;for(const k in FM.pan)FM.pan[k]=[0,0];req()}
 function fmOpen(){
   if(!cur)return;if(SEC.mode)secExit();if(measOn){measOn=false;$('#measBtn').setAttribute('aria-pressed',false);clearMeasure()}
   if(cur.front){const A=frameAxes();fmOrtho(A.d.clone(),A.up.clone())}
   else{camera.updateMatrixWorld();fmOrtho(camera.position.clone().sub(controls.target),new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1))}
-  FM.c=bounds().s.center.clone();FM.zoom=1;FM.on=true;controls.enabled=false;$('#fm').hidden=false;$('#setFront').setAttribute('aria-pressed',true);req();
+  FM.O=cur.front&&cur.front.o?dataToWorld(new THREE.Vector3(...cur.front.o)):bounds().s.center.clone();
+  FM.pick=null;fmStat('');FM.on=true;fmFit();controls.enabled=false;$('#fm').hidden=false;$('#setFront').setAttribute('aria-pressed',true);
+  $('#fmName').value=($('#fname').textContent.split(/\s/)[0].replace(/\.[^.]+$/,'')||'model');req();
 }
-function fmClose(){FM.on=false;controls.enabled=true;$('#fm').hidden=true;$('#setFront').setAttribute('aria-pressed',false);req()}
+function fmClose(){FM.on=false;FM.pick=null;controls.enabled=true;$('#fm').hidden=true;$('#setFront').setAttribute('aria-pressed',false);req()}
+function fmStat(t){$('#fmStat').textContent=t;$('#fmStat').hidden=!t}
 $('#setFront').onclick=()=>FM.on?fmClose():fmOpen();
-document.querySelectorAll('[data-fm]').forEach(b=>b.onclick=()=>{const [k,v]=b.dataset.fm.split(':');fmRot(k==='yaw'?FM.U:k==='roll'?FM.F:FM.R,+v)});
 $('#fmLevel').onclick=()=>{const Z=new THREE.Vector3(0,0,1);let F=FM.F.clone().addScaledVector(Z,-FM.F.z);if(F.lengthSq()<1e-6)F=FM.U.clone().addScaledVector(Z,-FM.U.z).negate();fmOrtho(F,Z.clone());req()};
 $('#fmFromView').onclick=()=>{camera.updateMatrixWorld();fmOrtho(camera.position.clone().sub(controls.target),new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1));req()};
-$('#fmFit').onclick=()=>{FM.zoom=1;FM.c=bounds().s.center.clone();req()};
+$('#fmFit').onclick=fmFit;
+$('#fmCenter').onclick=()=>{FM.O=bounds().s.center.clone();fmFit()};
+// 3点合わせ（ib3D「3点から」「3点から2」）
+$('#fm3a').onclick=()=>{FM.pick={mode:'circle',pts:[]};fmStat('3点合わせ：口縁など、水平にしたい3点をどれかの図でタップ（1点目）');req()};
+$('#fm3b').onclick=()=>{FM.pick={mode:'axis',pts:[]};fmStat('3点合わせ2：1点目＝原点、2点目＝真下にする点、3点目＝断面に乗せる点をタップ（1点目）');req()};
+function fmPickAt(k,x,y){const K=fmCam(k),r=stage.getBoundingClientRect(),c=K.c;
+  const ndc=new THREE.Vector2((x-r.left-c.x)/c.w*2-1,-((y-r.top-c.y)/c.h*2-1));ray.setFromCamera(ndc,K.oc);
+  ray.params.Points.threshold=6/K.ppm;let hits=ray.intersectObject(cur.obj,true).filter(h=>!h.object.userData.back);if(!hits.length)return;
+  if(cur.kind==='pts')hits.sort((a,b)=>a.distanceToRay-b.distanceToRay||a.distance-b.distance);
+  const P=hits[0].point.clone();FM.pick.pts.push(P);
+  if(FM.pick.pts.length<3){fmStat(fmStatText()+`（${FM.pick.pts.length+1}点目）`);req();return}
+  const [P1,P2,P3]=FM.pick.pts,mode=FM.pick.mode;FM.pick=null;
+  if(mode==='circle'){
+    let n=new THREE.Vector3().subVectors(P2,P1).cross(new THREE.Vector3().subVectors(P3,P1));if(n.lengthSq()<1e-16){fmStat('3点が一直線上にあります。選び直してください。');return}n.normalize();if(n.dot(FM.U)<0)n.negate();
+    const a=P1.clone().sub(P3),b=P2.clone().sub(P3),axb=a.clone().cross(b);
+    const C=P3.clone().add(b.clone().multiplyScalar(a.lengthSq()).sub(a.clone().multiplyScalar(b.lengthSq())).cross(axb).divideScalar(2*axb.lengthSq()));
+    let F=FM.F.clone().addScaledVector(n,-FM.F.dot(n));if(F.lengthSq()<1e-8)F=FM.U.clone().addScaledVector(n,-FM.U.dot(n));
+    FM.O=C;fmOrtho(F,n);fmFit();fmStat(`3点合わせ：3点を水平にし、3点を通る円（直径 ${(C.distanceTo(P1)*2000).toFixed(1)} mm）の中心を原点にしました。`);
+  }else{
+    let Rn=new THREE.Vector3().subVectors(P2,P1).cross(new THREE.Vector3().subVectors(P3,P1));if(Rn.lengthSq()<1e-16){fmStat('3点が一直線上にあります。選び直してください。');return}Rn.normalize();if(Rn.dot(FM.R)<0)Rn.negate();
+    const dn=P2.clone().sub(P1);dn.addScaledVector(Rn,-dn.dot(Rn));const U=dn.normalize().negate();const F=new THREE.Vector3().crossVectors(Rn,U);
+    FM.O=P1.clone();fmOrtho(F,U);fmFit();fmStat('3点合わせ2：1点目を原点、2点目を真下、3点目を右側面の断面上に合わせました。');
+  }
+  req();
+}
+const fmStatText=()=>FM.pick.mode==='circle'?'3点合わせ：水平にしたい3点をタップ':'3点合わせ2：原点・真下・断面上の点をタップ';
+// 保存（向きと原点）
 $('#fmSave').onclick=()=>{
   const qi=outer.quaternion.clone().invert();const prev=cur.front;
-  cur.front={d:FM.F.clone().applyQuaternion(qi).toArray(),u:FM.U.clone().applyQuaternion(qi).toArray()};
+  cur.front={d:FM.F.clone().applyQuaternion(qi).toArray(),u:FM.U.clone().applyQuaternion(qi).toArray(),o:realOf(FM.O).toArray()};
   const ok=storeFront(cur.front);fmClose();setView('front');
-  toast(ok?'正面を保存しました。次にこのファイルを開いたときも使います。':'正面を設定しました（この画面では保存できないため、閉じると元に戻ります）。',()=>{cur.front=prev;storeFront(prev);setView('front')});
+  toast(ok?'正面と原点を保存しました。次にこのファイルを開いたときも使います。':'正面と原点を設定しました（この画面では保存できないため、閉じると元に戻ります）。',()=>{cur.front=prev;storeFront(prev);setView('front')});
 };
 $('#fmCancel').onclick=fmClose;
-// 図の上でのドラッグ: 1本指（左ボタン）は図の中心まわりに回す、2本指・右ボタンは移動、ピンチ・ホイールで拡大
+// ib3D 互換の位置ファイル（txt）。ib3D の座標: X=右, Y=奥, Z=上, 原点=原点、単位 mm。1行目＝モデルの (0,0,0),(1,0,0),(0,1,0) mm の位置
+function fmDataAxes(){const qi=outer.quaternion.clone().invert();return{R:FM.R.clone().applyQuaternion(qi),U:FM.U.clone().applyQuaternion(qi),F:FM.F.clone().applyQuaternion(qi),o:realOf(FM.O)}}
+function ib3dTxt(){const A=fmDataAxes(),w=v=>{const q=v.clone().sub(A.o);return[q.dot(A.R)*1000,-q.dot(A.F)*1000,q.dot(A.U)*1000]};
+  const p=[new THREE.Vector3(0,0,0),new THREE.Vector3(0.001,0,0),new THREE.Vector3(0,0.001,0)].map(w);return '['+p.map(a=>'['+a.join(',')+']').join(',')+']'}
+$('#fmTxtSave').onclick=()=>save(new Blob([ib3dTxt()],{type:'text/plain'}),$('#fmName').value+($('#fmSuffix').value||'')+'.txt');
+$('#fmTxtLoad').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const line=(await f.text()).split(/\r?\n/)[0];const [p0,p1,p2]=JSON.parse(line).map(a=>new THREE.Vector3(...a));
+    const ex=p1.clone().sub(p0).normalize(),ey=p2.clone().sub(p0).normalize(),ez=ex.clone().cross(ey);
+    // ib3D の座標 = M・(モデル mm) + p0、M の列 = ex,ey,ez。逆変換でモデル側の原点・上・正面を求める
+    const MT=v=>new THREE.Vector3(ex.dot(v),ey.dot(v),ez.dot(v));
+    const o=MT(p0.clone().negate()).multiplyScalar(0.001),U=MT(new THREE.Vector3(0,0,1)),F=MT(new THREE.Vector3(0,-1,0));
+    const q=outer.quaternion;fmOrtho(F.applyQuaternion(q),U.applyQuaternion(q));FM.O=dataToWorld(o);fmFit();
+    fmStat(`位置ファイル ${f.name} を読み込みました（ib3D と同じ向き・原点）。`)}
+  catch(err){fmStat('位置ファイルを読み込めませんでした：'+(err&&err.message||err))}};
+// 図の上の操作: 1本指ドラッグ=その図の中で回す、タップ=3点の選択、2本指・右ドラッグ=移動、ピンチ・ホイール=拡大
 const fmP=new Map();let fmG=null;
 function fmCellAt(x,y){const r=stage.getBoundingClientRect(),C=fmCells();x-=r.left;y-=r.top;for(const k in C){const c=C[k];if(x>=c.x&&x<c.x+c.w&&y>=c.y&&y<c.y+c.h)return{k,c,cx:r.left+c.x+c.w/2,cy:r.top+c.y+c.h/2}}return null}
-function fmPan(k,dx,dy,c){const V=fmViews()[k],{s}=bounds(),r=Math.max(s.radius,1e-3)*1.08/FM.zoom,wpp=2*r/c.h;
-  const right=new THREE.Vector3().crossVectors(V.u,V.d).normalize();FM.c.addScaledVector(right,-dx*wpp).addScaledVector(V.u,dy*wpp)}
-$('#fm').addEventListener('pointerdown',e=>{const cell=fmCellAt(e.clientX,e.clientY);if(!cell)return;e.preventDefault();e.target.setPointerCapture?.(e.pointerId);
+function fmPan(k,dx,dy){const K=fmCam(k);FM.pan[k][0]-=dx/K.ppm;FM.pan[k][1]+=dy/K.ppm}
+$('#fm').addEventListener('pointerdown',e=>{if(e.target.closest('.fmc,.fmpad'))return;const cell=fmCellAt(e.clientX,e.clientY);if(!cell)return;e.preventDefault();e.target.setPointerCapture?.(e.pointerId);
   fmP.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  if(fmP.size===1)fmG={cell,mode:(e.button===2||e.shiftKey)?'pan':'rot',a:Math.atan2(e.clientY-cell.cy,e.clientX-cell.cx),x:e.clientX,y:e.clientY};
+  if(fmP.size===1)fmG={cell,mode:(e.button===2||e.shiftKey)?'pan':FM.pick?'tap':'rot',a:Math.atan2(e.clientY-cell.cy,e.clientX-cell.cx),x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};
   else if(fmP.size===2){const [p,q]=[...fmP.values()];fmG={cell:fmG?fmG.cell:cell,mode:'pinch',d:Math.hypot(p.x-q.x,p.y-q.y),mx:(p.x+q.x)/2,my:(p.y+q.y)/2,z:FM.zoom}}});
 $('#fm').addEventListener('pointermove',e=>{if(!fmP.has(e.pointerId)||!fmG)return;fmP.set(e.pointerId,{x:e.clientX,y:e.clientY});const g=fmG;
+  if(g.mode==='tap'){if(Math.hypot(e.clientX-g.x0,e.clientY-g.y0)>8){g.mode='rot';g.a=Math.atan2(e.clientY-g.cell.cy,e.clientX-g.cell.cx)}return}
   if(g.mode==='rot'){const a=Math.atan2(e.clientY-g.cell.cy,e.clientX-g.cell.cx);let da=a-g.a;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;g.a=a;
     const V=fmViews()[g.cell.k];fmRot(V.axis,deg(da))}
-  else if(g.mode==='pan'){fmPan(g.cell.k,e.clientX-g.x,e.clientY-g.y,g.cell.c);g.x=e.clientX;g.y=e.clientY;req()}
+  else if(g.mode==='pan'){fmPan(g.cell.k,e.clientX-g.x,e.clientY-g.y);g.x=e.clientX;g.y=e.clientY;req()}
   else if(g.mode==='pinch'&&fmP.size===2){const [p,q]=[...fmP.values()];const d=Math.hypot(p.x-q.x,p.y-q.y),mx=(p.x+q.x)/2,my=(p.y+q.y)/2;
-    FM.zoom=Math.max(0.2,Math.min(200,g.z*d/Math.max(g.d,1)));fmPan(g.cell.k,mx-g.mx,my-g.my,g.cell.c);g.mx=mx;g.my=my;req()}});
-const fmUp=e=>{fmP.delete(e.pointerId);if(!fmP.size)fmG=null;else if(fmG&&fmG.mode==='pinch'){const [p]=[...fmP.values()];fmG={cell:fmG.cell,mode:'pan',x:p.x,y:p.y}}};
+    FM.zoom=Math.max(0.2,Math.min(500,g.z*d/Math.max(g.d,1)));fmPan(g.cell.k,mx-g.mx,my-g.my);g.mx=mx;g.my=my;req()}});
+const fmUp=e=>{if(!fmP.has(e.pointerId))return;fmP.delete(e.pointerId);
+  if(fmG&&fmG.mode==='tap'&&FM.pick&&!fmP.size)fmPickAt(fmG.cell.k,e.clientX,e.clientY);
+  if(!fmP.size)fmG=null;else if(fmG&&fmG.mode==='pinch'){const [p]=[...fmP.values()];fmG={cell:fmG.cell,mode:'pan',x:p.x,y:p.y}}};
 $('#fm').addEventListener('pointerup',fmUp);$('#fm').addEventListener('pointercancel',fmUp);
 $('#fm').addEventListener('contextmenu',e=>e.preventDefault());
-$('#fm').addEventListener('wheel',e=>{if(!fmCellAt(e.clientX,e.clientY))return;e.preventDefault();FM.zoom=Math.max(0.2,Math.min(200,FM.zoom*Math.exp(-e.deltaY*0.0015)));req()},{passive:false});
+$('#fm').addEventListener('wheel',e=>{if(e.target.closest('.fmc'))return;if(!fmCellAt(e.clientX,e.clientY))return;e.preventDefault();FM.zoom=Math.max(0.2,Math.min(500,FM.zoom*Math.exp(-e.deltaY*0.0015)));req()},{passive:false});
+
+// ---------- 12面の書き出し（ib3D 形式：上下左右前後＋各断面、原点を中心に実寸） ----------
+function crc32(u){let c,t=crc32.t;if(!t){t=crc32.t=new Uint32Array(256);for(let n=0;n<256;n++){c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=t[(c^u[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}
+function makeZip(files){ // files: [{name, data:Uint8Array}]（無圧縮）
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const f of files){const nm=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,nm.length,true);
+    parts.push(h.buffer,nm,f.data);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+    cen.push(c.buffer,nm);off+=30+nm.length+sz}
+  const cs=cen.reduce((a,b)=>a+(b.byteLength!==undefined?b.byteLength:b.length),0);
+  const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e.buffer],{type:'application/zip'});
+}
+// 直交投影で1面を描く。clip=断面（原点を通る面より手前を切り、切り口を塗る）
+async function renderFace(V,prog){
+  const {ctr,right,up,d,x0,x1,y0,y1,res,clip,secCol}=V,W=Math.max(2,Math.round((x1-x0)/res)),H=Math.max(2,Math.round((y1-y0)/res));
+  const SS=2,TF=1024,out=new Uint8ClampedArray(W*H*4),RR=FM.rad*4+1;
+  // 状態を退避して書き出し用に切り替える
+  const keep={clip:[],side:[],mats:[],size:cur.kind==='pts'?cur.obj.material.size:0,head:head.intensity};
+  const plane=clip?new THREE.Plane(d.clone().negate(),d.dot(ctr)):null;
+  eachMat(m=>{keep.clip.push([m,m.clippingPlanes]);m.clippingPlanes=plane?[plane]:null;if(plane&&m.side!==THREE.BackSide){keep.side.push([m,m.side]);m.side=THREE.FrontSide}m.needsUpdate=true});
+  const backs=[];if(cur.kind==='mesh')cur.backs.traverse(o=>{if(o.userData.back){backs.push(o);o.material.color.set(secCol);o.material.clippingPlanes=plane?[plane]:null;o.material.needsUpdate=true}});
+  if(cur.kind==='pts')cur.obj.material.size=2*SS/renderer.getPixelRatio();
+  else if(cur.textured)cur.mesh.traverse(o=>{if(o.isMesh&&!o.userData.back){keep.mats.push([o,o.material]);o.material=o.userData.flat;if(plane){o.material.clippingPlanes=[plane];o.material.side=THREE.FrontSide;o.material.needsUpdate=true}}});
+  const vis=[secG.visible,mg.visible];secG.visible=mg.visible=false;
+  // 光：左上手前から（実測図の慣例）
+  const hemi=scene.children.find(o=>o.isHemisphereLight),hI=hemi?hemi.intensity:0;if(hemi)hemi.intensity=0;const AM=new THREE.AmbientLight(0xffffff,0.42);scene.add(AM);
+  head.intensity=0;const L=new THREE.DirectionalLight(0xffffff,0.85);L.position.copy(up.clone().sub(right).addScaledVector(d,1.4).normalize());scene.add(L);scene.add(L.target);
+  const cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha();
+  try{
+    const nT=Math.ceil(W/TF)*Math.ceil(H/TF);let done=0;
+    for(let ty=0;ty<H;ty+=TF)for(let tx=0;tx<W;tx+=TF){
+      const fw=Math.min(TF,W-tx),fh=Math.min(TF,H-ty),rw=fw*SS,rh=fh*SS;
+      const ax0=x0+tx*res,ax1=ax0+fw*res,ay1=y1-ty*res,ay0=ay1-fh*res,cx=(ax0+ax1)/2,cy=(ay0+ay1)/2;
+      const oc=new THREE.OrthographicCamera(-(ax1-ax0)/2,(ax1-ax0)/2,(ay1-ay0)/2,-(ay1-ay0)/2,0.0005,RR*2);if(clip)oc.layers.enable(1);
+      oc.position.copy(ctr).addScaledVector(right,cx).addScaledVector(up,cy).addScaledVector(d,RR);oc.up.copy(up);oc.lookAt(oc.position.clone().sub(d));oc.updateMatrixWorld();
+      const rt=new THREE.WebGLRenderTarget(rw,rh,{depthBuffer:true});
+      renderer.setRenderTarget(rt);renderer.setClearColor(0x000000,0);renderer.clear();renderer.render(scene,oc);
+      const px=new Uint8Array(rw*rh*4);renderer.readRenderTargetPixels(rt,0,0,rw,rh,px);renderer.setRenderTarget(null);rt.dispose();
+      for(let j=0;j<fh;j++)for(let i=0;i<fw;i++){let sa=0,sr=0,sg=0,sb=0;
+        for(let dy=0;dy<SS;dy++){const row=rh-1-(j*SS+dy);for(let dx=0;dx<SS;dx++){const q=(row*rw+i*SS+dx)*4,al=px[q+3];sa+=al;sr+=px[q]*al;sg+=px[q+1]*al;sb+=px[q+2]*al}}
+        if(sa){const o=((ty+j)*W+tx+i)*4;out[o]=sr/sa;out[o+1]=sg/sa;out[o+2]=sb/sa;out[o+3]=sa/(SS*SS)}}
+      done++;if(prog)prog(done/nT);await tick();
+    }
+  }finally{
+    renderer.setRenderTarget(null);renderer.setClearColor(cc,ca);scene.remove(L);scene.remove(L.target);scene.remove(AM);if(hemi)hemi.intensity=hI;head.intensity=keep.head;
+    secG.visible=vis[0];mg.visible=vis[1];
+    keep.mats.forEach(([o,m])=>{o.material.clippingPlanes=null;o.material.side=THREE.DoubleSide;o.material.needsUpdate=true;o.material=m});
+    keep.clip.forEach(([m,c])=>{m.clippingPlanes=c;m.needsUpdate=true});keep.side.forEach(([m,s])=>{m.side=s;m.needsUpdate=true});
+    backs.forEach(o=>{o.material.clippingPlanes=null});if(cur.kind==='pts')cur.obj.material.size=keep.size;
+  }
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;cv.getContext('2d').putImageData(new ImageData(out,W,H),0,0);return cv;
+}
+const toBytes=cv=>new Promise((ok,ng)=>cv.toBlob(b=>b?b.arrayBuffer().then(a=>ok(new Uint8Array(a))):ng(new Error('PNGを作れませんでした（画像が大きすぎる可能性があります）')),'image/png'));
+$('#fmExport').onclick=async()=>{
+  if(!cur)return;const sizeSel=$('#fxSize').value,res=+$('#fxRes').value/1000,bg=$('#fxBg').value,lines=$('#fxLines').checked,mirror=$('#fxMirror').checked,secCol=$('#fxSec').value;
+  const name=($('#fmName').value||'model')+($('#fmSuffix').value||'');
+  const F=FM.F,U=FM.U,R=FM.R,neg=v=>v.clone().negate();
+  const faces=[['top',U,neg(F)],['bottom',neg(U),F],['left',neg(R),U],['right',R,U],['front',F,U],['back',neg(F),U]];
+  let ext=null;if(sizeSel==='auto'){busy(true,'大きさを調べています…',0);await tick();ext=fmExtent([R,U,F])}
+  const half=(ax,s)=>{if(!ext)return s/2;const i=ax;return Math.max(Math.abs(ext.lo[i]),Math.abs(ext.hi[i]))*1.1};
+  const axIdx=v=>Math.abs(v.dot(R))>0.9?0:Math.abs(v.dot(U))>0.9?1:2;
+  const jobs=[];for(const sec of [false,true])for(const [men,d,up] of faces){const right=new THREE.Vector3().crossVectors(up,d).normalize();jobs.push({men:men+(sec?'sec':''),d,up,right,sec})}
+  const files=[];const S=sizeSel==='auto'?0:+sizeSel/1000;
+  try{
+    for(let i=0;i<jobs.length;i++){const J=jobs[i];
+      let hx=half(axIdx(J.right),S),hy=half(axIdx(J.up),S);hx=Math.ceil(hx*1000)/1000;hy=Math.ceil(hy*1000)/1000;
+      let rr=res;const px=(2*hx/rr)*(2*hy/rr);if(px>4e7)rr*=Math.sqrt(px/4e7);
+      busy(true,`${J.men} を作成中…（${i+1}/12）`,i/12,name);
+      const cv=await renderFace({ctr:FM.O,right:J.right,up:J.up,d:J.d,x0:-hx,x1:hx,y0:-hy,y1:hy,res:rr,clip:J.sec,secCol},p=>busy(true,`${J.men} を作成中…（${i+1}/12）`,(i+p)/12,name));
+      const W=cv.width,H=cv.height,out=document.createElement('canvas');out.width=W;out.height=H;const g=out.getContext('2d');
+      if(bg!=='none'){g.fillStyle=bg;g.fillRect(0,0,W,H)}
+      if(mirror&&J.men==='rightsec'){g.translate(W,0);g.scale(-1,1)}
+      g.drawImage(cv,0,0);g.setTransform(1,0,0,1,0,0);
+      if(lines){const ppm=1/rr,cx=W/2,cy=H/2,lw=Math.max(1,Math.round(0.2*ppm/1000));g.lineWidth=lw;g.strokeStyle='rgba(120,120,120,.6)';g.beginPath();
+        for(let k=-Math.floor(cx/(0.05*ppm));k<=Math.floor(cx/(0.05*ppm));k++){if(!k)continue;const x=cx+k*0.05*ppm;g.moveTo(x,0);g.lineTo(x,H)}
+        for(let k=-Math.floor(cy/(0.05*ppm));k<=Math.floor(cy/(0.05*ppm));k++){if(!k)continue;const y=cy+k*0.05*ppm;g.moveTo(0,y);g.lineTo(W,y)}g.stroke();
+        g.strokeStyle='rgba(255,0,255,.8)';g.beginPath();g.moveTo(0,cy);g.lineTo(W,cy);g.moveTo(cx,0);g.lineTo(cx,H);g.stroke()}
+      const tag=sizeSel==='auto'?`${Math.round(hx*2000)}x${Math.round(hy*2000)}`:sizeSel;
+      files.push({name:`${name}_${J.men}_${tag}.png`,data:await toBytes(out)});
+      cv.width=cv.height=out.width=out.height=1;
+    }
+    files.push({name:`${name}.txt`,data:new TextEncoder().encode(ib3dTxt())});
+    busy(true,'ZIPにまとめています…',1,name);await tick();
+    save(makeZip(files),`${name}_ib3d.zip`);busy(false);
+    fmStat(`${name}_ib3d.zip を書き出しました（12面＋位置ファイル）。`);
+  }catch(err){busy(false);console.error(err);fmStat('書き出せませんでした：'+(err&&err.message||err))}
+};
 
 // ---------- open files ----------
 async function openFiles(list){
   const files=[...list];if(!files.length)return;lastFiles=files;
-  const las=files.find(f=>/\.la[sz]$/i.test(f.name));const obj=files.find(f=>/\.obj$/i.test(f.name));
+  const las=files.find(f=>/\.la[sz]$/i.test(f.name));const obj=files.find(f=>/\.obj$/i.test(f.name))||files.find(f=>/\.stl$/i.test(f.name));
   try{
     if(las){await loadLas(las);$('#fname').textContent=las.name}
     else if(obj){await loadObj(files);$('#fname').textContent=obj.name+(files.length>1?`　ほか${files.length-1}ファイル`:'')}
-    else throw new Error('.obj / .las / .laz が見つかりません');
+    else throw new Error('.obj / .stl / .las / .laz が見つかりません');
     const f0=las||obj;cur.key=`${f0.name}|${f0.size}`;loadFront();setView(cur.front?'front':'fit');
     $('#sample').hidden=true;
   }catch(err){busy(false);console.error(err);showErr(err)}
