@@ -105,7 +105,7 @@ dt{color:var(--mute)}dd{margin:0;font-variant-numeric:tabular-nums;text-align:ri
 
 <div id="app">
   <header>
-    <h1>3D<b>.</b>view</h1><span class="lab">v2026.12.26</span>
+    <h1>3D<b>.</b>view</h1><span class="lab">v2026.12.26b</span>
     <div id="fname">サンプル点群</div>
     <button id="helpBtn" aria-label="使い方">？</button>
     <label class="btn primary" for="file">ファイルを開く<input id="file" type="file" multiple hidden></label>
@@ -1478,7 +1478,10 @@ else if (typeof exports === 'object')
 const $=s=>document.querySelector(s);
 const cv=$('#cv'),stage=$('#stage');
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
+// PC（マウス操作）は画面の倍の解像度で描いて、テクスチャを細かく見せる
+const PR=()=>{const d=devicePixelRatio||1,fine=matchMedia('(pointer:fine)').matches;let r=fine?Math.max(d,2):Math.min(d,2);const px=(innerWidth*innerHeight)||1;return Math.max(1,Math.min(r,Math.sqrt(9e6/px)))};
+renderer.setPixelRatio(PR());addEventListener('resize',()=>renderer.setPixelRatio(PR()));
+const MAXANI=renderer.capabilities.getMaxAnisotropy();
 const scene=new THREE.Scene();
 const camera=new THREE.PerspectiveCamera(50,1,0.01,10000);
 camera.up.set(0,0,1);
@@ -1899,7 +1902,7 @@ async function loadObj(files){
     if(g.col)geo.setAttribute('color',new THREE.BufferAttribute(g.col,3));
     if(g.nrm)geo.setAttribute('normal',new THREE.BufferAttribute(g.nrm,3));else geo.computeVertexNormals();
     const hasVC=!!g.col;let m=mats&&g.mtl?mats.create(g.mtl):null;
-    if(m){m.side=THREE.DoubleSide;if(m.map)textured=true;if(hasVC)m.vertexColors=true}
+    if(m){m.side=THREE.DoubleSide;if(m.map){textured=true;m.map.anisotropy=MAXANI;m.map.minFilter=THREE.LinearMipmapLinearFilter;m.map.magFilter=THREE.LinearFilter}if(hasVC)m.vertexColors=true}
     else m=new THREE.MeshStandardMaterial({color:hasVC?0xffffff:isStl?0xdeb887:0xd9cfc0,vertexColors:hasVC,roughness:.9,metalness:0,side:THREE.DoubleSide});
     const o=new THREE.Mesh(geo,m);o.userData.lit=m;
     const flat=new THREE.MeshBasicMaterial({map:m.map||null,color:m.map?0xffffff:(m.color||new THREE.Color(0xd9cfc0)),vertexColors:hasVC,side:THREE.DoubleSide});
